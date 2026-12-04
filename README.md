@@ -1,0 +1,23 @@
+# Sorosian Reflexivity Cycle & Two-Layer Macro Allocator
+
+Dynamic, self-updating **Streamlit** macro dashboard and multi-decade backtest engine spanning **14 standard global macro assets** (`1928–Present`).
+
+## Live Architecture (Gate vs. Dial — Zero Confusion)
+1. **Layer 1 — Price/Volatility Cycle Spine (Binary Directional Gate `0` or `1`)**:
+   - **Enter (`Stage 1 / 2`)**: Friday weekly close above **both** the `40-Week SMA` and `10-Week SMA`.
+   - **Hold (`Stages 2–6`)**: Ride trends through `Stage 3 Secondary Test` pullbacks while the `40W SMA` holds.
+   - **Exit to Cash (`Stage 7 / 8`)**: Two consecutive weekly closes `< 40W SMA` or a single decisive break `< -0.35σ` sweeps the sleeve into **3-Month US T-Bills (`SGOV` / `BIL`)**.
+2. **Layer 2 — First-Principles Soros–Druckenmiller Reflexivity Engine (`0.42×` to `1.45×` Continuous Dial)**:
+   - **Pillar 1 (40% · Manipulative Function $x = \phi(y)$)**: Causal 52W rolling z-scores of Credit Spreads (`HYG / IEF`), `US 10Y Yield`, and `DXY` Dollar Liquidity—with asset-class-specific polarity across Equities/Crypto, Cyclical Commodities (`Energy`, `Copper`), Monetary Gold, Safe-Haven Duration (`TLT`, `IEF`), and Carry-Unwind FX (`FXY` Long Yen).
+   - **Pillar 2 (30% · VaR & Margin De-Grossing)**: Causal 52W z-scores of `VIX`, `MOVE` bond volatility, and each asset's `10W / 40W` realized-volatility spike ratio.
+   - **Pillar 3 (30% · Orthogonal `104W` Cognitive Stretch, Washout Asymmetry & Live BTC On-Chain `MVRV`)**: Measures 2-year (`104W`) secular equilibrium stretch, post-Stage-8 washout recovery, **live CoinMetrics v4 On-Chain `CapMVRVCur` & Network Realized Price** (using a causal 4-year `208W` rolling log-MVRV z-score to adapt to diminishing cycle peaks), and **two-way feedback coupling** (`Δ13W FCI` choke divergence vs. early trend amplification).
+
+## Self-Updating Data Pipeline
+- Ships with 98 years of stitched total-return + spot history (`data_long/`, `data_layer2/`) for `<0.5s` cold starts.
+- Every 30 minutes (`@st.cache_data(ttl=1800)`) or on clicking **⚡ Sync Live Market Data Now**, `live_data_loader.py` delta-fetches live daily bars from **Yahoo Finance** (`yfinance`) and **CoinMetrics Community v4 REST API** (`community-api.coinmetrics.io`).
+
+## Run Locally
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```

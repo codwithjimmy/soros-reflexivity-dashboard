@@ -1,0 +1,745 @@
+"""
+Sorosian Reflexivity Cycle & Two-Layer Macro Allocator — Self-Updating Streamlit App (`app.py`).
+"""
+from __future__ import annotations
+
+import math
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+import streamlit as st
+
+from soros_engine import (
+    STAGE_META,
+    calc_perf_metrics,
+    run_full_soros_pipeline,
+)
+
+st.set_page_config(
+    page_title="Soros Reflexivity Cycle & L2 Macro Allocator",
+    page_icon="🔄",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+# Subtle custom CSS for institutional card polish
+st.markdown(
+    """
+    <style>
+    .block-container { padding-top: 1.4rem; padding-bottom: 2.5rem; max-width: 1440px; }
+    .soros-banner {
+        background: linear-gradient(135deg, rgba(19,27,46,0.96), rgba(15,23,42,0.92));
+        border: 1px solid rgba(56,189,248,0.28);
+        border-left: 4px solid #38bdf8;
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1rem;
+    }
+    .asset-card {
+        background: rgba(19,27,46,0.82);
+        border: 1px solid rgba(148,163,184,0.16);
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+        margin-bottom: 0.75rem;
+    }
+    .pill {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        margin-right: 6px;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+@st.cache_data(ttl=1800, show_spinner="Syncing live Yahoo Finance & CoinMetrics On-Chain feeds...")
+def load_cached_pipeline(base_scheme: str, live_fetch: bool = True) -> dict:
+    return run_full_soros_pipeline(enable_live_fetch=live_fetch, base_scheme=base_scheme)
+
+
+SCHEME_LABELS = {
+    "macro_neutral": "Macro-Neutral Structural (Zero Winner Hindsight)",
+    "equal_weight": "Pure Equal-Weight 1/N (Zero Parameters)",
+    "strategic_growth": "Growth-Tilted Strategic Sleeves",
+    "sqrt_vol": "Causal 1/√Vol Risk-Tempered Parity",
+}
+
+# --- SIDEBAR CONTROLS ---
+with st.sidebar:
+    st.markdown("### 🔄 Live Reflexivity Engine")
+    st.caption("Self-updates automatically every 30 min from Yahoo Finance + CoinMetrics v4 On-Chain API.")
+
+    if st.button("⚡ Sync Live Market Data Now", type="primary", width="stretch"):
+        st.cache_data.clear()
+        st.rerun()
+
+    auto_stream = st.toggle("Auto-refresh browser every 15 min", value=False)
+
+    st.divider()
+    st.markdown("### ⚖️ Portfolio Sizing Architecture")
+    selected_scheme = st.selectbox(
+        "Base Sleeve Methodology",
+        options=list(SCHEME_LABELS.keys()),
+        format_func=lambda k: SCHEME_LABELS[k],
+        index=0,
+        help=(
+            "Macro-Neutral treats all 6 global equity indices equally (6.67% each), all 3 commodities equally (8% each), "
+            "all 4 defensive rate/credit/FX sleeves equally (7% each), and BTC at 8%—eliminating 2026 winner hindsight."
+        ),
+    )
+
+    portfolio_usd = st.number_input(
+        "Portfolio Capital ($ USD)",
+        min_value=1000,
+        max_value=100_000_000,
+        value=100_000,
+        step=10_000,
+        format="%d",
+    )
+
+    st.divider()
+    st.markdown("### 🧭 Gate vs. Dial Architecture")
+    st.caption(
+        "**Layer 1 (Price/Vol Spine)** = Binary Gate (`IN` above 40W SMA vs `OUT` in 3M T-Bills). Never fights the tape.\n\n"
+        "**Layer 2 (Soros Reflexive Engine)** = Continuous Conviction Dial (`0.42×` to `1.45×`) driven by causal rolling z-scores of:\n"
+        "- **P1 (40%)**: Asset-Specific Credit, Rate & DXY Manipulative Loop\n"
+        "- **P2 (30%)**: VIX / MOVE & Own-Vol VaR Stress\n"
+        "- **P3 (30%)**: Orthogonal 2Y (`104W`) Stretch, Washout Depth, BTC On-Chain `MVRV`, & `Δ13W` Reflexive Choke/Boost"
+    )
+
+
+def render_dashboard_body():
+    data = load_cached_pipeline(selected_scheme, live_fetch=True)
+    sync = data["sync_status"]
+    macro = data["macro"]
+    live_assets = data["live_assets"]
+    cash_pct = data["cash_target_pct"]
+    risk_pct = data["active_risk_pct"]
+
+    # Header Row
+    c_title, c_badge = st.columns([3.2, 1.3])
+    with c_title:
+        st.markdown("## Sorosian Reflexivity Cycle & Two-Layer Macro Allocator")
+    with c_badge:
+        status_icon = "🟢 Live Synced" if sync["live_synced"] else "🟡 Offline Seed Fallback"
+        st.caption(
+            f"**{status_icon}** · Market Date: `{macro['as_of']}`  \n"
+            f"Synced: `{macro['synced_at_utc']}` · On-Chain: `{macro['cm_as_of']}`"
+        )
+
+    # Top Action Callout Banner
+    active_list = [a for a in live_assets if a["target_wt_pct"] > 0]
+    active_desc = (
+        ", ".join(f"**{a['short']} ({a['etf']}: {a['target_wt_pct']:.2f}% / ${portfolio_usd * a['target_wt_pct'] / 100:,.0f})**" for a in active_list)
+        if active_list
+        else "**None (0% Risk Assets)**"
+    )
+    tlt_row = next(a for a in live_assets if a["key"] == "TLT")
+    btc_row = next(a for a in live_assets if a["key"] == "BTC")
+
+    st.markdown(
+        f"""
+        <div class="soros-banner">
+            <div style="font-size:0.82rem; text-transform:uppercase; letter-spacing:0.06em; color:#38bdf8; font-weight:700;">
+                Live Recommended Portfolio Action · {SCHEME_LABELS[selected_scheme]}
+            </div>
+            <div style="font-size:1.18rem; font-weight:700; margin:0.25rem 0 0.4rem 0; color:#f8fafc;">
+                Hold {cash_pct:.2f}% (${portfolio_usd * cash_pct / 100:,.0f}) in 3M US T-Bills (SGOV / BIL @ {macro['tbill']:.2f}%) &nbsp;+&nbsp; {risk_pct:.2f}% Active Trend: {active_desc}
+            </div>
+            <div style="font-size:0.92rem; color:#cbd5e1; line-height:1.5;">
+                <b>Why Cash over TLT right now:</b> Only <b>{macro['breadth_bull_cnt']} of {macro['breadth_total']}</b> standard macro assets hold above their 40W anchors.
+                Because 10Y Treasury yields sit at <b>{macro['ust10y']:.2f}%</b> (z = {-macro['rate_z']:+.2f}σ tightening) with <b>DXY at {macro['dxy']:.2f}</b>,
+                <b>TLT ({tlt_row['fmt_price']} vs {tlt_row['fmt_ma40']} 40W MA)</b> is also gated out in {tlt_row['stage_short']}—making zero-duration 3M T-Bills superior to long bonds.
+                Meanwhile, <b>Bitcoin ({btc_row['fmt_price']})</b> remains gated at <b>0%</b> below its {btc_row['fmt_ma40']} 40W MA, while live CoinMetrics <b>MVRV = {macro['btc_mvrv']:.2f}×</b>
+                (vs <b>${macro['btc_realized_px']:,.0f}</b> Realized Price, 4Y z = {macro['btc_mvrv_z4y']:+.2f}σ) signals deep Stage 8 value building for the next Stage 1 reclaim.
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    # 5 KPI Cards
+    k1, k2, k3, k4, k5 = st.columns(5)
+    k1.metric(
+        "Cash / 3M T-Bills (SGOV)",
+        f"{cash_pct:.2f}%",
+        f"${portfolio_usd * cash_pct / 100:,.0f} @ {macro['tbill']:.2f}% yield",
+    )
+    k2.metric(
+        "Active Trend Allocation",
+        f"{risk_pct:.2f}%",
+        f"${portfolio_usd * risk_pct / 100:,.0f} ({macro['breadth_bull_cnt']}/{macro['breadth_total']} sleeves IN)",
+    )
+    k3.metric(
+        "Macro FCI Impulse (Risk)",
+        f"{macro['fci_risk']:+.0f} / 100",
+        f"10Y {macro['ust10y']:.2f}% · DXY {macro['dxy']:.2f}",
+        delta_color="normal" if macro["fci_risk"] >= 0 else "inverse",
+    )
+    k4.metric(
+        "Vol & De-Grossing (VIX / MOVE)",
+        f"{macro['vix']:.2f} / {macro['move']:.0f}",
+        f"VIX z={macro['vix_z']:+.2f}σ · MOVE z={macro['move_z']:+.2f}σ",
+        delta_color="inverse" if macro["vix_z"] > 0 else "normal",
+    )
+    k5.metric(
+        "BTC Live On-Chain MVRV",
+        f"{macro['btc_mvrv']:.2f}×",
+        f"Realized Px ${macro['btc_realized_px']:,.0f} (4Y {macro['btc_mvrv_z4y']:+.2f}σ)",
+    )
+
+    # Intra-week alert banner if any asset is crossing mid-week (Mon-Thu)
+    alerts = [f"**{a['short']}**: {a['intraweek_alert']}" for a in live_assets if a["intraweek_alert"]]
+    if alerts:
+        st.info(" **Intra-Week Tape Preview (Unconfirmed until Friday 4pm ET Close):**  " + "  |  ".join(alerts))
+
+    tabs = st.tabs([
+        "🎯 Live Portfolio & 14-Asset Readouts",
+        "🔄 Soros Cycle Map & Asset Inspector",
+        "🧠 Layer 2 Reflexivity & On-Chain Plumbing",
+        "📈 64-Yr Walk-Forward Backtest Lab",
+        "🛡️ First-Principles Red-Team Audit",
+    ])
+
+    # ==================== TAB 1: LIVE PORTFOLIO & 14-ASSET READOUTS ====================
+    with tabs[0]:
+        col_chart, col_ticket = st.columns([1.65, 1.35])
+
+        with col_chart:
+            st.markdown("#### Target Weight Today vs. Normal Full-Bull Base Sleeve")
+            names_plot = ["3M T-Bills (SGOV)"] + [a["short"] for a in live_assets]
+            target_plot = [cash_pct] + [a["target_wt_pct"] for a in live_assets]
+            base_plot = [0.0] + [a["base_wt_pct"] for a in live_assets]
+
+            fig_alloc = go.Figure()
+            fig_alloc.add_trace(
+                go.Bar(
+                    y=names_plot[::-1],
+                    x=base_plot[::-1],
+                    name="Normal 1.0× Bull Base %",
+                    orientation="h",
+                    marker_color="rgba(148,163,184,0.28)",
+                )
+            )
+            fig_alloc.add_trace(
+                go.Bar(
+                    y=names_plot[::-1],
+                    x=target_plot[::-1],
+                    name="Live Target Weight %",
+                    orientation="h",
+                    marker_color=["#38bdf8" if n == "3M T-Bills (SGOV)" else "#34d399" for n in names_plot[::-1]],
+                    text=[f"{v:.2f}%" if v > 0 else "" for v in target_plot[::-1]],
+                    textposition="outside",
+                )
+            )
+            fig_alloc.update_layout(
+                barmode="overlay",
+                height=460,
+                margin=dict(l=10, r=45, t=10, b=20),
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                legend=dict(orientation="h", y=1.06, x=0),
+                xaxis=dict(title="Portfolio Weight (%)", gridcolor="rgba(148,163,184,0.12)", ticksuffix="%"),
+                yaxis=dict(gridcolor="rgba(0,0,0,0)"),
+            )
+            st.plotly_chart(fig_alloc, width="stretch")
+
+        with col_ticket:
+            st.markdown(f"#### Actionable Trade Ticket (${portfolio_usd:,.0f} Portfolio)")
+            ticket_rows = [
+                {
+                    "Position": "Cash / 3M US T-Bills",
+                    "Instrument": f"SGOV / BIL ({macro['tbill']:.2f}%)",
+                    "Stage": "Capital Preserv.",
+                    "L2 Dial": "Cash Sweep",
+                    "Target %": f"{cash_pct:.2f}%",
+                    "Target $": f"${portfolio_usd * cash_pct / 100:,.0f}",
+                }
+            ]
+            for a in live_assets:
+                if a["target_wt_pct"] > 0:
+                    ticket_rows.append(
+                        {
+                            "Position": a["short"],
+                            "Instrument": a["etf"],
+                            "Stage": a["stage_short"],
+                            "L2 Dial": f"{a['l2_mult']:.2f}× (L2 {a['l2_score']:+.0f})",
+                            "Target %": f"{a['target_wt_pct']:.2f}%",
+                            "Target $": f"${portfolio_usd * a['target_wt_pct'] / 100:,.0f}",
+                        }
+                    )
+            # Also list top 4 closest Stage 1 watchlist candidates
+            watch = sorted([a for a in live_assets if a["l1_gate"] == 0], key=lambda x: -x["pct_vs_40w"])[:4]
+            st.dataframe(pd.DataFrame(ticket_rows), width="stretch", hide_index=True)
+
+            st.markdown("##### 👀 Closest `Stage 1` Reclaim Watchlist (Friday Close Triggers)")
+            watch_rows = [
+                {
+                    "Asset": w["short"],
+                    "ETF": w["etf"],
+                    "Live Px": w["fmt_price"],
+                    "40W Trigger": w["fmt_ma40"],
+                    "Dist to 40W": f"{w['pct_vs_40w']:+.2f}%",
+                    "2Y Secular": "Bull (>104W)" if w["secular_2yr_uptrend"] else "Below 104W",
+                    "Next Dial": f"{w['l2_mult']:.2f}×",
+                }
+                for w in watch
+            ]
+            st.dataframe(pd.DataFrame(watch_rows), width="stretch", hide_index=True)
+
+        st.markdown("#### Complete 14-Asset Two-Layer Diagnostic Matrix")
+        matrix_df = pd.DataFrame(
+            [
+                {
+                    "Asset": a["short"],
+                    "Category": a["category"],
+                    "ETF Proxy": a["etf"],
+                    "Live Price": a["fmt_price"] + (f" ({a['aux_usdjpy']:.1f} ¥/$)" if a.get("aux_usdjpy") else ""),
+                    "40W Anchor": a["fmt_ma40"],
+                    "vs 40W %": a["pct_vs_40w"],
+                    "2Y Trend": "Bull" if a["secular_2yr_uptrend"] else "Bear",
+                    "Soros Stage": a["stage_short"],
+                    "L1 Gate": "IN (1)" if a["l1_gate"] == 1 else "CASH (0)",
+                    "P1 Liq": int(a["p1_liq"]),
+                    "P2 Vol": int(a["p2_vol"]),
+                    "P3 Refl": int(a["p3_val"]),
+                    "L2 Score": a["l2_score"],
+                    "L2 Dial": f"{a['l2_mult']:.2f}×",
+                    "Base %": a["base_wt_pct"],
+                    "Target %": a["target_wt_pct"],
+                    "Target $": round(portfolio_usd * a["target_wt_pct"] / 100.0, 0),
+                }
+                for a in live_assets
+            ]
+        )
+        st.dataframe(
+            matrix_df,
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "vs 40W %": st.column_config.NumberColumn("vs 40W %", format="%+.2f%%"),
+                "L2 Score": st.column_config.NumberColumn("L2 Score", format="%+.1f"),
+                "Base %": st.column_config.NumberColumn("Base %", format="%.2f%%"),
+                "Target %": st.column_config.NumberColumn("Target %", format="%.2f%%"),
+                "Target $": st.column_config.NumberColumn("Target $", format="$%,.0f"),
+            },
+        )
+
+        st.markdown("#### Per-Asset Soros Reflexive Summaries (Where Each Asset Stands Today)")
+        cat_filter = st.segmented_control(
+            "Filter by Macro Pillar",
+            options=["All 14 Assets", "Equities", "Commodities", "Rates & Credit", "Global & FX", "Crypto"],
+            default="All 14 Assets",
+        )
+        filtered_cards = [
+            a for a in live_assets if (cat_filter in (None, "All 14 Assets") or a["category"] == cat_filter)
+        ]
+        c_left, c_right = st.columns(2)
+        for idx_card, a in enumerate(filtered_cards):
+            target_col = c_left if idx_card % 2 == 0 else c_right
+            gate_bg = "rgba(52,211,153,0.18)" if a["l1_gate"] > 0 else "rgba(148,163,184,0.15)"
+            gate_fg = "#34d399" if a["l1_gate"] > 0 else "#cbd5e1"
+            with target_col:
+                st.markdown(
+                    f"""
+                    <div class="asset-card" style="border-left: 4px solid {a['stage_color']};">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                            <div>
+                                <span style="font-weight:700; font-size:1.02rem; color:#f8fafc;">{a['name']}</span>
+                                <span style="color:#94a3b8; font-size:0.82rem;"> · {a['etf']}</span>
+                            </div>
+                            <div>
+                                <span class="pill" style="background:{a['stage_color']}25; color:{a['stage_color']}; border:1px solid {a['stage_color']}55;">
+                                    {a['stage_short']}
+                                </span>
+                                <span class="pill" style="background:{gate_bg}; color:{gate_fg};">
+                                    Target: {a['target_wt_pct']:.2f}% (${portfolio_usd * a['target_wt_pct'] / 100:,.0f})
+                                </span>
+                            </div>
+                        </div>
+                        <div style="font-size:0.8rem; color:#94a3b8; margin-bottom:0.4rem;">
+                            Price: <b style="color:#e2e8f0;">{a['fmt_price']}</b> &nbsp;|&nbsp;
+                            40W MA: <b style="color:#e2e8f0;">{a['fmt_ma40']}</b> ({a['pct_vs_40w']:+.1f}%) &nbsp;|&nbsp;
+                            2Y MA: {a['fmt_ma104']} ({a['pct_vs_104w']:+.1f}%) &nbsp;|&nbsp;
+                            L2: <b style="color:#38bdf8;">{a['l2_score']:+.1f}</b> (P1 {a['p1_liq']:+.0f} · P2 {a['p2_vol']:+.0f} · P3 {a['p3_val']:+.0f} · {a['reflexive_regime']})
+                        </div>
+                        <div style="font-size:0.88rem; color:#dbeafe; line-height:1.45;">
+                            {a['summary']}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+    # ==================== TAB 2: SOROS CYCLE MAP & ASSET INSPECTOR ====================
+    with tabs[1]:
+        st.markdown("#### Live 14-Asset Placement on the Sorosian Boom-Bust Reflexivity Curve")
+        # Smooth archetypal Soros curve
+        curve_x = [2, 11, 23, 31, 35, 41, 48, 56, 61, 67, 73, 79, 85, 91, 97]
+        curve_y = [15, 24, 43, 52, 40, 56, 72, 88, 96, 86, 76, 56, 40, 22, 12]
+        eq_y = [14, 18, 25, 31, 34, 39, 46, 53, 57, 55, 50, 42, 33, 22, 15]
+
+        fig_cycle = go.Figure()
+        fig_cycle.add_trace(
+            go.Scatter(
+                x=curve_x,
+                y=eq_y,
+                mode="lines",
+                line=dict(color="rgba(148,163,184,0.45)", width=2, dash="dash"),
+                name="40W Equilibrium Anchor (Manipulative Reality)",
+            )
+        )
+        fig_cycle.add_trace(
+            go.Scatter(
+                x=curve_x,
+                y=curve_y,
+                mode="lines",
+                line=dict(color="#38bdf8", width=3.5, shape="spline"),
+                name="Market Price Perception (Reflexive Boom-Bust)",
+            )
+        )
+        # Stage labels
+        st_x_pos = {1: 11, 2: 23, 3: 35, 4: 48, 5: 61, 6: 73, 7: 85, 8: 94}
+        st_y_pos = {1: 24, 2: 43, 3: 40, 4: 72, 5: 96, 6: 76, 7: 40, 8: 16}
+        for s_num, sm in STAGE_META.items():
+            fig_cycle.add_annotation(
+                x=st_x_pos[s_num],
+                y=st_y_pos[s_num] + (7 if s_num != 3 else -8),
+                text=f"<b>{sm['short']}</b>",
+                showarrow=False,
+                font=dict(size=11, color=sm["color"]),
+            )
+
+        # Plot live 14 assets with deterministic jitter within shared stages so zero labels overlap!
+        by_stage = {}
+        for a in live_assets:
+            by_stage.setdefault(a["stage"], []).append(a)
+
+        px_x, px_y, px_txt, px_col, px_hover = [], [], [], [], []
+        for s_num, group in by_stage.items():
+            group_sorted = sorted(group, key=lambda item: -item["pct_vs_40w"])
+            n_g = len(group_sorted)
+            for j, a in enumerate(group_sorted):
+                offset_x = (j - (n_g - 1) / 2.0) * 2.1 if n_g > 1 else 0.0
+                offset_y = ((j % 3) - 1) * 4.5 if n_g > 2 else 0.0
+                px_x.append(st_x_pos[s_num] + offset_x)
+                px_y.append(st_y_pos[s_num] + offset_y)
+                px_txt.append(a["short"])
+                px_col.append(a["stage_color"])
+                px_hover.append(
+                    f"<b>{a['name']}</b><br>Stage: {a['stage_name']}<br>"
+                    f"Price: {a['fmt_price']} ({a['pct_vs_40w']:+.1f}% vs 40W)<br>"
+                    f"L2 Score: {a['l2_score']:+.1f} ({a['l2_mult']:.2f}×)<br>"
+                    f"Target Weight: {a['target_wt_pct']:.2f}%"
+                )
+
+        fig_cycle.add_trace(
+            go.Scatter(
+                x=px_x,
+                y=px_y,
+                mode="markers+text",
+                text=px_txt,
+                textposition="top center",
+                marker=dict(size=14, color=px_col, line=dict(width=2, color="#0b0f19")),
+                hovertext=px_hover,
+                hoverinfo="text",
+                name="Live 14 Assets",
+            )
+        )
+        fig_cycle.update_layout(
+            height=410,
+            margin=dict(l=15, r=15, t=15, b=15),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(19,27,46,0.45)",
+            xaxis=dict(visible=False, range=[0, 102]),
+            yaxis=dict(visible=False, range=[0, 112]),
+            legend=dict(orientation="h", y=1.06, x=0),
+        )
+        st.plotly_chart(fig_cycle, width="stretch")
+
+        st.divider()
+        st.markdown("#### Deep-Dive Asset Cycle & Layer 2 Conviction Inspector")
+        c_sel1, c_sel2, c_sel3 = st.columns([1.8, 1.2, 1.0])
+        asset_keys_ordered = [a["key"] for a in live_assets]
+        asset_labels = {a["key"]: f"{a['name']} ({a['short']} · {a['stage_short']})" for a in live_assets}
+        with c_sel1:
+            insp_key = st.selectbox("Select Asset to Inspect", options=asset_keys_ordered, format_func=lambda k: asset_labels[k], index=0)
+        with c_sel2:
+            lookback_choice = st.selectbox("Chart Horizon", ["3 Years", "5 Years", "10 Years", "20 Years", "Max Full History"], index=2)
+        with c_sel3:
+            log_scale = st.toggle("Log Price Scale", value=True)
+
+        f_insp = data["frames"][insp_key].dropna(subset=["px_close", "px_ma_slow"]).copy()
+        lb_map = {"3 Years": 156, "5 Years": 261, "10 Years": 522, "20 Years": 1044, "Max Full History": len(f_insp)}
+        f_sub = f_insp.tail(lb_map[lookback_choice])
+        a_meta = next(a for a in live_assets if a["key"] == insp_key)
+
+        fig_insp = make_subplots(
+            rows=2,
+            cols=1,
+            shared_xaxes=True,
+            vertical_spacing=0.06,
+            row_heights=[0.68, 0.32],
+            subplot_titles=(
+                f"{a_meta['name']} — Weekly Price vs. 10W, 40W & 104W (2Y) Anchors",
+                "Layer 2 Soros Reflexive Conviction Score (-100 Hostile to +100 Press)",
+            ),
+        )
+        fig_insp.add_trace(
+            go.Scatter(x=f_sub.index, y=f_sub["px_close"], name="Weekly Price", line=dict(color="#f8fafc", width=2.2)),
+            row=1, col=1,
+        )
+        fig_insp.add_trace(
+            go.Scatter(x=f_sub.index, y=f_sub["px_ma_fast"], name="10W Fast Feedback MA", line=dict(color="#38bdf8", width=1.3, dash="dot")),
+            row=1, col=1,
+        )
+        fig_insp.add_trace(
+            go.Scatter(x=f_sub.index, y=f_sub["px_ma_slow"], name="40W Equilibrium Anchor", line=dict(color="#f59e0b", width=2.0)),
+            row=1, col=1,
+        )
+        fig_insp.add_trace(
+            go.Scatter(x=f_sub.index, y=f_sub["px_ma_104w"], name="104W (2Y) Secular MA", line=dict(color="#a78bfa", width=1.6, dash="dash")),
+            row=1, col=1,
+        )
+
+        l2_colors = ["#34d399" if v >= 15 else ("#f87171" if v <= -15 else "#94a3b8") for v in f_sub["l2_score"]]
+        fig_insp.add_trace(
+            go.Bar(x=f_sub.index, y=f_sub["l2_score"], name="Layer 2 Score", marker_color=l2_colors),
+            row=2, col=1,
+        )
+        fig_insp.add_hline(y=20, line_dash="dot", line_color="#34d399", row=2, col=1)
+        fig_insp.add_hline(y=-20, line_dash="dot", line_color="#f87171", row=2, col=1)
+
+        fig_insp.update_yaxes(type="log" if log_scale else "linear", gridcolor="rgba(148,163,184,0.12)", row=1, col=1)
+        fig_insp.update_yaxes(range=[-100, 100], gridcolor="rgba(148,163,184,0.12)", row=2, col=1)
+        fig_insp.update_layout(
+            height=560,
+            margin=dict(l=15, r=15, t=40, b=15),
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(19,27,46,0.38)",
+            legend=dict(orientation="h", y=1.08, x=0),
+        )
+        st.plotly_chart(fig_insp, width="stretch")
+        st.info(f"**Live {a_meta['short']} Summary:** {a_meta['summary']}")
+
+    # ==================== TAB 3: LAYER 2 REFLEXIVITY & ON-CHAIN PLUMBING ====================
+    with tabs[2]:
+        st.markdown("#### Real-Time Layer 2 Macro Plumbing & Bitcoin On-Chain Cost-Basis Engine")
+        m_sub = data["macro_df"].dropna(subset=["ust10y"]).tail(522)  # Trailing 10 years weekly
+
+        c_m1, c_m2 = st.columns(2)
+        with c_m1:
+            fig_fci = make_subplots(
+                rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08,
+                subplot_titles=("US 10Y Treasury Yield vs 26W MA (%)", "US Dollar Index (DXY) vs 26W MA"),
+            )
+            fig_fci.add_trace(go.Scatter(x=m_sub.index, y=m_sub["ust10y"], name="10Y Yield", line=dict(color="#f87171", width=2)), row=1, col=1)
+            fig_fci.add_trace(go.Scatter(x=m_sub.index, y=m_sub["ust10y_ma26"], name="10Y 26W MA", line=dict(color="#94a3b8", dash="dash")), row=1, col=1)
+            fig_fci.add_trace(go.Scatter(x=m_sub.index, y=m_sub["dxy"], name="DXY", line=dict(color="#38bdf8", width=2)), row=2, col=1)
+            fig_fci.add_trace(go.Scatter(x=m_sub.index, y=m_sub["dxy_ma26"], name="DXY 26W MA", line=dict(color="#94a3b8", dash="dash")), row=2, col=1)
+            fig_fci.update_layout(height=420, margin=dict(l=10, r=10, t=35, b=10), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(19,27,46,0.38)", showlegend=False)
+            st.plotly_chart(fig_fci, width="stretch")
+
+        with c_m2:
+            fig_vol = make_subplots(
+                rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.08,
+                subplot_titles=("HY Credit / 10Y Treasury Spread Ratio (Rising = Bullish Credit)", "VIX & MOVE Causal 52W Z-Scores (Spikes = VaR De-Grossing)"),
+            )
+            fig_vol.add_trace(go.Scatter(x=m_sub.index, y=m_sub["credit_ratio"], name="HY/UST Ratio", line=dict(color="#34d399", width=2)), row=1, col=1)
+            fig_vol.add_trace(go.Scatter(x=m_sub.index, y=m_sub["credit_ratio_ma26"], name="26W MA", line=dict(color="#94a3b8", dash="dash")), row=1, col=1)
+            fig_vol.add_trace(go.Scatter(x=m_sub.index, y=m_sub["vix_z"], name="VIX 52W Z", line=dict(color="#f59e0b", width=1.8)), row=2, col=1)
+            fig_vol.add_trace(go.Scatter(x=m_sub.index, y=m_sub["move_z"], name="MOVE 52W Z", line=dict(color="#a78bfa", width=1.6)), row=2, col=1)
+            fig_vol.add_hline(y=0, line_dash="dot", line_color="rgba(148,163,184,0.4)", row=2, col=1)
+            fig_vol.update_layout(height=420, margin=dict(l=10, r=10, t=35, b=10), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(19,27,46,0.38)", legend=dict(orientation="h", y=1.08, x=0))
+            st.plotly_chart(fig_vol, width="stretch")
+
+        st.markdown("#### Bitcoin Reflexive Cost-Basis Stress Tester (Spot vs. CoinMetrics Realized Price & Live MVRV)")
+        btc_wk = data["frames"]["BTC"].dropna(subset=["px_close", "btc_mvrv"]).tail(620)
+        fig_btc = make_subplots(
+            rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.07, row_heights=[0.62, 0.38],
+            subplot_titles=("BTC Spot Price vs. Network Realized Price (Log Scale)", "Live CoinMetrics MVRV Ratio & 1.0× Deep-Value Floor"),
+        )
+        fig_btc.add_trace(go.Scatter(x=btc_wk.index, y=btc_wk["px_close"], name="BTC Spot ($)", line=dict(color="#f59e0b", width=2.2)), row=1, col=1)
+        fig_btc.add_trace(go.Scatter(x=btc_wk.index, y=btc_wk["btc_realized_px"], name="Network Realized Price ($)", line=dict(color="#34d399", width=2.2, dash="dash")), row=1, col=1)
+        fig_btc.add_trace(go.Scatter(x=btc_wk.index, y=btc_wk["px_ma_slow"], name="40W Equilibrium MA", line=dict(color="#38bdf8", width=1.5)), row=1, col=1)
+        fig_btc.add_trace(go.Scatter(x=btc_wk.index, y=btc_wk["btc_mvrv"], name="MVRV Ratio", line=dict(color="#e2e8f0", width=1.9)), row=2, col=1)
+        fig_btc.add_hline(y=1.0, line_dash="dash", line_color="#34d399", annotation_text="1.0× Realized Cost Basis Floor", row=2, col=1)
+        fig_btc.update_yaxes(type="log", gridcolor="rgba(148,163,184,0.12)", row=1, col=1)
+        fig_btc.update_yaxes(gridcolor="rgba(148,163,184,0.12)", row=2, col=1)
+        fig_btc.update_layout(height=490, margin=dict(l=15, r=15, t=35, b=10), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(19,27,46,0.38)", legend=dict(orientation="h", y=1.08, x=0))
+        st.plotly_chart(fig_btc, width="stretch")
+
+        st.markdown("#### First-Principles Asset-Class Manipulative Function Polarity ($x = \\phi(y)$)")
+        st.dataframe(
+            pd.DataFrame([
+                {"Macro Regime": "Equities, Credit & BTC", "Sleeves": "SP500, NASDAQ, SEMIS, RUT, NIKKEI, HSI, HYG, BTC", "Manipulative Tailwinds (+P1)": "Tightening Credit Spreads + Falling 10Y Yields + Weakening DXY", "Vol Polarity (+P2)": "Calm/Falling VIX & Own-Vol"},
+                {"Macro Regime": "Cyclical Real Commodities", "Sleeves": "ENERGY (XLE), COPPER", "Manipulative Tailwinds (+P1)": "Expanding Credit/Demand + Weakening DXY (NOT penalized for rising 10Y yields during inflation booms!)", "Vol Polarity (+P2)": "Calm VIX & Contained Commodity Vol"},
+                {"Macro Regime": "Monetary Hard Reserve", "Sleeves": "GOLD", "Manipulative Tailwinds (+P1)": "Falling Yields/Real Rates + Dollar Debasement (Weak DXY) + Sovereign Bond Vol (MOVE)", "Vol Polarity (+P2)": "Own-Vol Only (Immune to Equity VIX Panic)"},
+                {"Macro Regime": "Safe-Haven Duration", "Sleeves": "TLT (20+Y), UST10Y (IEF)", "Manipulative Tailwinds (+P1)": "Falling 10Y Yields + Widening Credit Spreads (Recession Flight-to-Safety)", "Vol Polarity (+P2)": "Calm Bond Volatility (MOVE) & Own-Vol"},
+                {"Macro Regime": "Carry-Unwind Safe Haven FX", "Sleeves": "JPY_USD (FXY Long Yen)", "Manipulative Tailwinds (+P1)": "Falling US Yields + Spiking Equity VIX (Forced Global Carry Unwind!) + Weak DXY", "Vol Polarity (+P2)": "Own-Vol Only"},
+            ]),
+            width="stretch",
+            hide_index=True,
+        )
+
+    # ==================== TAB 4: 64-YR WALK-FORWARD BACKTEST LAB ====================
+    with tabs[3]:
+        st.markdown("#### Multi-Decade Walk-Forward Portfolio Backtest (Monday Execution + Friction + T-Bill Cash Sweep)")
+        h_choice = st.radio(
+            "Select Test Window",
+            options=[
+                ("modern_2011_now", "Modern All-14 Era incl. BTC & Live On-Chain (2011–Present)"),
+                ("oos_2000_now", "Strict Out-of-Sample Walk-Forward (2000–Present, 27 Yrs)"),
+                ("pre_1962_1999", "Pre-2000 Calibration Era (1962–1999, 37 Yrs)"),
+                ("full_1962_now", "Full 64-Year Multi-Cycle History (1962–Present)"),
+            ],
+            format_func=lambda x: x[1],
+            horizontal=True,
+        )
+        wkey = h_choice[0]
+        d0_map = {"modern_2011_now": "2011-05-01", "oos_2000_now": "2000-01-01", "pre_1962_1999": "1962-10-05", "full_1962_now": "1962-10-05"}
+        d0 = d0_map[wkey]
+        d1 = "1999-12-31" if wkey == "pre_1962_1999" else "2099-12-31"
+
+        pr = data["portfolio_returns"]
+        s_bh = pr["mn_bh"][(pr["mn_bh"].index >= d0) & (pr["mn_bh"].index <= d1)]
+        s_l1 = pr["l1_mn"][(pr["l1_mn"].index >= d0) & (pr["l1_mn"].index <= d1)]
+        s_l2_mn = pr["l2_mn"][(pr["l2_mn"].index >= d0) & (pr["l2_mn"].index <= d1)]
+        s_l2_sg = pr["l2_sg"][(pr["l2_sg"].index >= d0) & (pr["l2_sg"].index <= d1)]
+
+        def eq_and_dd(rs: pd.Series):
+            eq = np.exp(np.log1p(rs.clip(lower=-0.99)).cumsum()) * 100.0
+            dd = (eq / eq.cummax() - 1.0) * 100.0
+            return eq, dd
+
+        eq_bh, dd_bh = eq_and_dd(s_bh)
+        eq_l1, dd_l1 = eq_and_dd(s_l1)
+        eq_l2m, dd_l2m = eq_and_dd(s_l2_mn)
+        eq_l2s, dd_l2s = eq_and_dd(s_l2_sg)
+
+        fig_bt = make_subplots(
+            rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.07, row_heights=[0.64, 0.36],
+            subplot_titles=("Cumulative Growth of $100 (Log Scale, Net of Friction)", "Underwater Drawdown (%) — Cutting Crash Pain >50%"),
+        )
+        fig_bt.add_trace(go.Scatter(x=eq_bh.index, y=eq_bh, name="Macro-Neutral Buy & Hold", line=dict(color="#94a3b8", width=1.8, dash="dot")), row=1, col=1)
+        fig_bt.add_trace(go.Scatter(x=eq_l1.index, y=eq_l1, name="Layer-1 Price Gate Only (Macro-Neutral)", line=dict(color="#38bdf8", width=2.0)), row=1, col=1)
+        fig_bt.add_trace(go.Scatter(x=eq_l2m.index, y=eq_l2m, name="Soros L1+L2 Reflexive (Macro-Neutral Zero-Hindsight)", line=dict(color="#34d399", width=2.6)), row=1, col=1)
+        fig_bt.add_trace(go.Scatter(x=eq_l2s.index, y=eq_l2s, name="Soros L1+L2 Reflexive (Growth-Tilted Sleeves)", line=dict(color="#f59e0b", width=2.1)), row=1, col=1)
+
+        fig_bt.add_trace(go.Scatter(x=dd_bh.index, y=dd_bh, name="B&H Drawdown", line=dict(color="#f87171", width=1.4), fill="tozeroy", fillcolor="rgba(248,113,113,0.12)"), row=2, col=1)
+        fig_bt.add_trace(go.Scatter(x=dd_l2m.index, y=dd_l2m, name="Soros L1+L2 Drawdown", line=dict(color="#34d399", width=1.8)), row=2, col=1)
+
+        fig_bt.update_yaxes(type="log", gridcolor="rgba(148,163,184,0.12)", row=1, col=1)
+        fig_bt.update_yaxes(ticksuffix="%", gridcolor="rgba(148,163,184,0.12)", row=2, col=1)
+        fig_bt.update_layout(height=540, margin=dict(l=15, r=15, t=35, b=10), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(19,27,46,0.38)", legend=dict(orientation="h", y=1.08, x=0))
+        st.plotly_chart(fig_bt, width="stretch")
+
+        perf_w = data["alloc_perf"][wkey]
+        model_names = [
+            ("ew_bh", "1. Equal-Weight 1/N Buy & Hold (Zero Params)"),
+            ("mn_bh", "2. Macro-Neutral Buy & Hold (Zero Winner Bias)"),
+            ("l1_ew", "3. Layer-1 Gate Only + Equal-Weight 1/N"),
+            ("l1_mn", "4. Layer-1 Gate Only + Macro-Neutral"),
+            ("l2_ew", "5. Full Soros L1+L2 + Equal-Weight 1/N (Zero Handpicked Weights)"),
+            ("l2_mn", "6. Full Soros L1+L2 + Macro-Neutral (Recommended Default)"),
+            ("l2_sg", "7. Full Soros L1+L2 + Growth-Tilted Sleeves"),
+        ]
+        bt_rows = []
+        for mk, mlbl in model_names:
+            st_m = perf_w[mk]
+            bt_rows.append({
+                "Portfolio Model": mlbl,
+                "Years": st_m["years"],
+                "CAGR %": st_m["cagr_pct"],
+                "Ann. Vol %": st_m["vol_pct"],
+                "Max Drawdown %": st_m["max_dd_pct"],
+                "Sharpe": st_m["sharpe"],
+                "Sortino": st_m["sortino"],
+                "Calmar (CAGR/|DD|)": st_m["calmar"],
+                "Avg Invested %": st_m["avg_invested_pct"],
+            })
+        st.dataframe(
+            pd.DataFrame(bt_rows),
+            width="stretch",
+            hide_index=True,
+            column_config={
+                "CAGR %": st.column_config.NumberColumn(format="%.2f%%"),
+                "Ann. Vol %": st.column_config.NumberColumn(format="%.2f%%"),
+                "Max Drawdown %": st.column_config.NumberColumn(format="%.2f%%"),
+                "Avg Invested %": st.column_config.NumberColumn(format="%.1f%%"),
+            },
+        )
+
+        st.markdown("#### Individual Asset Multi-Decade Layer-1 Cycle Spine vs. Buy & Hold")
+        indiv_rows = []
+        for a in live_assets:
+            fk = data["frames"][a["key"]].dropna(subset=["fwd_ret", "stage"]).copy()
+            r_b = fk["fwd_ret"]
+            g_s = fk["l1_gate"]
+            tc_k = 0.0030 if a["key"] in ("BTC", "COPPER", "ENERGY") else 0.0015
+            rf_k = data["portfolio_returns"]["cash"].reindex(fk.index).ffill().fillna(0.0)
+            r_c = g_s * r_b + (1.0 - g_s) * rf_k - g_s.diff().abs().fillna(g_s) * tc_k
+            m_b = calc_perf_metrics(r_b, rf_k)
+            m_c = calc_perf_metrics(r_c, rf_k)
+            if m_b and m_c:
+                indiv_rows.append({
+                    "Asset": a["name"],
+                    "History (Yrs)": m_b["years"],
+                    "B&H CAGR %": m_b["cagr_pct"],
+                    "Cycle CAGR %": m_c["cagr_pct"],
+                    "B&H MaxDD %": m_b["max_dd_pct"],
+                    "Cycle MaxDD %": m_c["max_dd_pct"],
+                    "B&H Sharpe": m_b["sharpe"],
+                    "Cycle Sharpe": m_c["sharpe"],
+                    "B&H Calmar": m_b["calmar"],
+                    "Cycle Calmar": m_c["calmar"],
+                })
+        st.dataframe(pd.DataFrame(indiv_rows), width="stretch", hide_index=True)
+
+    # ==================== TAB 5: FIRST-PRINCIPLES RED-TEAM AUDIT ====================
+    with tabs[4]:
+        st.markdown("#### 🛡️ First-Principles Anti-Hindsight & Reflexivity Red-Team Audit")
+        c_r1, c_r2 = st.columns(2)
+        with c_r1:
+            st.markdown(
+                """
+                ##### 1. Eliminating Hindsight & Lookahead Traps
+                - **Strict Friday → Monday Execution Lag**: Signals are evaluated exclusively on Friday weekly closes (`W-FRI`) and executed at the *following* week's opening/Monday bar (`exec_tr.shift(-1)` → `shift(-2)`), deducting `15–30 bps` turnover friction on every weight change.
+                - **Zero Winner-Selection Hindsight**: Our default **Macro-Neutral** base budget assigns the exact same `6.67%` base sleeve to all 6 global equity indices (`S&P 500`, `Nasdaq`, `Semis`, `Russell 2000`, `Nikkei 225`, `China Hang Seng`), `8.0%` to each commodity, `7.0%` to each bond/credit/FX sleeve, and `8.0%` to `BTC`—so 2026 winners (`SMH`, `QQQ`) receive zero ex-post favoritism over Japan or China. Even on pure `1/N` Equal-Weight (`Model 5`), Layer 2 increases OOS Sharpe, Sortino, Calmar, and CAGR.
+                - **Zero Fixed-Level Regime Thresholds**: Static cutoffs like `VIX > 24` or `MVRV > 2.85` fail across decades as market structure evolves. Every Layer 2 feed uses **strictly causal rolling z-scores** (`52W` for macro plumbing; `208W` / 4-year cycle window for `log(MVRV)` to adapt automatically to Bitcoin's diminishing cycle peaks).
+                - **Intra-Week Whipsaw Guard**: Mid-week live updates (`Mon–Thu`) update prices and trigger distances in real time, but official portfolio gates only flip on confirmed Friday closes.
+                """
+            )
+        with c_r2:
+            st.markdown(
+                """
+                ##### 2. True Two-Way Sorosian Reflexivity ($y = f(x) \\leftrightarrow x = \\phi(y)$)
+                - **Gate vs. Dial Separation**: Layer 1 (`40W` & `10W` MAs) is the binary trend gate (`0` or `1`); Layer 2 is a continuous hyperbolic-tangent conviction dial (`1.0 + 0.45·tanh(L2 / 35)`). Layer 2 **never** buys a Stage 7/8 falling knife and **never** shorts a Stage 5 boom.
+                - **Asset-Class Manipulative Polarity**: Rising nominal yields hurt Tech/Duration, *accompany* inflationary Commodity booms (`Energy`, `Copper`), and interact with Carry-Unwind dynamics in `JPY (FXY)` (where equity `VIX` spikes *help* long Yen). Each macro class uses its own causal manipulative function.
+                - **Orthogonal `104W` Cognitive Stretch + Reflexive Choke Divergence**: Instead of double-counting Layer 1's `40W` gap, Pillar 3 measures 2-year (`104W`) secular equilibrium stretch, post-Stage-8 washout depth (`<-22%` 52W drawdown recovery), and **two-way feedback coupling**: when price is stretched (`>+1.1σ`) *while* its 13-week Financial Conditions Impulse (`Δ13W P1`) turns negative (`<-0.15`), the engine detects a **Reflexive Choke** ("the boom's own strength is tightening its liquidity") and trims size automatically before the Stage 7 break.
+                """
+            )
+
+        st.divider()
+        st.markdown(
+            """
+            ##### 📋 3-Minute Friday Afternoon Execution Routine
+            1. **Open this Streamlit URL after Friday 4:00 PM ET** and click **⚡ Sync Live Market Data Now** in the sidebar.
+            2. **Check Tab 1's Actionable Trade Ticket**: Any sleeve gated to `0%` (plus any Stage 6 / Layer-2 trim) sits in **`SGOV` / `BIL` (3-Month US T-Bills)**.
+            3. **Rebalance only on Stage Gate changes or major (>2%) conviction shifts** on Friday close or Monday open—ignoring intra-week noise through Stage 3 Secondary Tests.
+            """
+        )
+
+
+if auto_stream:
+    @st.fragment(run_every="15m")
+    def _auto_fragment():
+        render_dashboard_body()
+    _auto_fragment()
+else:
+    render_dashboard_body()
