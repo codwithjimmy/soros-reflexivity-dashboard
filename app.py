@@ -58,8 +58,8 @@ st.markdown(
 
 
 @st.cache_data(ttl=1800, show_spinner="Syncing live Yahoo Finance & CoinMetrics On-Chain feeds...")
-def load_cached_pipeline(base_scheme: str, live_fetch: bool = True) -> dict:
-    return run_full_soros_pipeline(enable_live_fetch=live_fetch, base_scheme=base_scheme)
+def load_cached_pipeline(base_scheme: str, stage_lens: str = "secular", live_fetch: bool = True) -> dict:
+    return run_full_soros_pipeline(enable_live_fetch=live_fetch, base_scheme=base_scheme, stage_lens=stage_lens)
 
 
 SCHEME_LABELS = {
@@ -67,6 +67,11 @@ SCHEME_LABELS = {
     "equal_weight": "Pure Equal-Weight 1/N (Zero Parameters)",
     "strategic_growth": "Growth-Tilted Strategic Sleeves",
     "sqrt_vol": "Causal 1/√Vol Risk-Tempered Parity",
+}
+
+LENS_LABELS = {
+    "secular": "Hierarchical Secular (104W/200W + 40W)",
+    "tactical": "Tactical Swing Only (40W Anchor)",
 }
 
 # --- SIDEBAR CONTROLS ---
@@ -81,7 +86,18 @@ with st.sidebar:
     auto_stream = st.toggle("Auto-refresh browser every 15 min", value=False)
 
     st.divider()
-    st.markdown("### ⚖️ Portfolio Sizing Architecture")
+    st.markdown("### ⚖️ Cycle Lens & Sizing")
+    selected_lens = st.selectbox(
+        "Cycle Stage Lens",
+        options=list(LENS_LABELS.keys()),
+        format_func=lambda k: LENS_LABELS[k],
+        index=0,
+        help=(
+            "Hierarchical Secular checks 2Y (104W) & 4Y (200W) secular trends so a 15–30% shakeout inside a rising multi-year bull "
+            "(like Gold, Copper, or Semis) is classified as a Secular Stage 3 Secondary Test rather than mislabeled a Stage 8 Bust—while "
+            "keeping the 40W Tactical Execution Gate intact."
+        ),
+    )
     selected_scheme = st.selectbox(
         "Base Sleeve Methodology",
         options=list(SCHEME_LABELS.keys()),
@@ -114,7 +130,7 @@ with st.sidebar:
 
 
 def render_dashboard_body():
-    data = load_cached_pipeline(selected_scheme, live_fetch=True)
+    data = load_cached_pipeline(selected_scheme, stage_lens=selected_lens, live_fetch=True)
     sync = data["sync_status"]
     macro = data["macro"]
     live_assets = data["live_assets"]
@@ -302,9 +318,10 @@ def render_dashboard_body():
                     "Live Price": a["fmt_price"] + (f" ({a['aux_usdjpy']:.1f} ¥/$)" if a.get("aux_usdjpy") else ""),
                     "40W Anchor": a["fmt_ma40"],
                     "vs 40W %": a["pct_vs_40w"],
-                    "2Y Trend": "Bull" if a["secular_2yr_uptrend"] else "Bear",
+                    "vs 200W (4Y) %": a["pct_vs_200w"],
+                    "Secular 4Y": "Bull (>200W)" if a["secular_4yr_uptrend"] else "Broken (<200W)",
                     "Soros Stage": a["stage_short"],
-                    "L1 Gate": "IN (1)" if a["l1_gate"] == 1 else "CASH (0)",
+                    "40W Gate": "IN (1)" if a["l1_gate"] == 1 else "CASH (0)",
                     "P1 Liq": int(a["p1_liq"]),
                     "P2 Vol": int(a["p2_vol"]),
                     "P3 Refl": int(a["p3_val"]),
@@ -323,6 +340,7 @@ def render_dashboard_body():
             hide_index=True,
             column_config={
                 "vs 40W %": st.column_config.NumberColumn("vs 40W %", format="%+.2f%%"),
+                "vs 200W (4Y) %": st.column_config.NumberColumn("vs 200W (4Y) %", format="%+.1f%%"),
                 "L2 Score": st.column_config.NumberColumn("L2 Score", format="%+.1f"),
                 "Base %": st.column_config.NumberColumn("Base %", format="%.2f%%"),
                 "Target %": st.column_config.NumberColumn("Target %", format="%.2f%%"),
@@ -366,7 +384,8 @@ def render_dashboard_body():
                             Price: <b style="color:#e2e8f0;">{a['fmt_price']}</b> &nbsp;|&nbsp;
                             40W MA: <b style="color:#e2e8f0;">{a['fmt_ma40']}</b> ({a['pct_vs_40w']:+.1f}%) &nbsp;|&nbsp;
                             2Y MA: {a['fmt_ma104']} ({a['pct_vs_104w']:+.1f}%) &nbsp;|&nbsp;
-                            L2: <b style="color:#38bdf8;">{a['l2_score']:+.1f}</b> (P1 {a['p1_liq']:+.0f} · P2 {a['p2_vol']:+.0f} · P3 {a['p3_val']:+.0f} · {a['reflexive_regime']})
+                            4Y MA: {a['fmt_ma200']} ({a['pct_vs_200w']:+.1f}%) &nbsp;|&nbsp;
+                            L2: <b style="color:#38bdf8;">{a['l2_score']:+.1f}</b> ({a['reflexive_regime']})
                         </div>
                         <div style="font-size:0.88rem; color:#dbeafe; line-height:1.45;">
                             {a['summary']}
@@ -503,9 +522,14 @@ def render_dashboard_body():
             row=1, col=1,
         )
         fig_insp.add_trace(
-            go.Scatter(x=f_sub.index, y=f_sub["px_ma_104w"], name="104W (2Y) Secular MA", line=dict(color="#a78bfa", width=1.6, dash="dash")),
+            go.Scatter(x=f_sub.index, y=f_sub["px_ma_104w"], name="104W (2Y) Cycle MA", line=dict(color="#a78bfa", width=1.6, dash="dash")),
             row=1, col=1,
         )
+        if "px_ma_200w" in f_sub.columns:
+            fig_insp.add_trace(
+                go.Scatter(x=f_sub.index, y=f_sub["px_ma_200w"], name="200W (4Y) Secular MA", line=dict(color="#34d399", width=1.8, dash="longdash")),
+                row=1, col=1,
+            )
 
         l2_colors = ["#34d399" if v >= 15 else ("#f87171" if v <= -15 else "#94a3b8") for v in f_sub["l2_score"]]
         fig_insp.add_trace(

@@ -182,13 +182,15 @@ def build_asset_weekly_frame(key: str, df_daily: pd.DataFrame, macro_df: pd.Data
     wk["next2_tr"] = wk["exec_tr"].shift(-2)
     wk["fwd_ret"] = (wk["next2_tr"] / wk["next_tr"] - 1.0).fillna(wk["tr_close"].shift(-1) / wk["next_tr"] - 1.0)
 
-    # Layer 1 MAs & Volatility
+    # Layer 1 MAs & Volatility (10W Fast, 40W Tactical, 104W 2Y Cycle, 200W 4Y Secular)
     wk["ma_fast"] = wk["tr_close"].rolling(10, min_periods=10).mean()
     wk["ma_slow"] = wk["tr_close"].rolling(40, min_periods=40).mean()
     wk["ma_104w"] = wk["tr_close"].rolling(104, min_periods=52).mean()
+    wk["ma_200w"] = wk["tr_close"].rolling(200, min_periods=100).mean()
     wk["px_ma_fast"] = wk["px_close"].rolling(10, min_periods=10).mean()
     wk["px_ma_slow"] = wk["px_close"].rolling(40, min_periods=40).mean()
     wk["px_ma_104w"] = wk["px_close"].rolling(104, min_periods=52).mean()
+    wk["px_ma_200w"] = wk["px_close"].rolling(200, min_periods=100).mean()
 
     wk["log_ret"] = np.log(wk["tr_close"] / wk["tr_close"].shift(1))
     wk["vol_1w"] = wk["log_ret"].rolling(40, min_periods=20).std()
@@ -202,8 +204,11 @@ def build_asset_weekly_frame(key: str, df_daily: pd.DataFrame, macro_df: pd.Data
     wk["pct_vs_40w"] = (wk["tr_close"] / wk["ma_slow"] - 1.0) * 100.0
     wk["pct_vs_10w"] = (wk["tr_close"] / wk["ma_fast"] - 1.0) * 100.0
     wk["pct_vs_104w"] = (wk["tr_close"] / wk["ma_104w"] - 1.0) * 100.0
+    wk["pct_vs_200w"] = (wk["tr_close"] / wk["ma_200w"] - 1.0) * 100.0
     wk["slow_slope"] = np.log(wk["ma_slow"] / wk["ma_slow"].shift(4)) / (wk["vol_1w"] * 2.0).clip(lower=0.005)
     wk["fast_slope"] = np.log(wk["ma_fast"] / wk["ma_fast"].shift(2))
+    wk["slope_104w"] = np.log(wk["ma_104w"] / wk["ma_104w"].shift(8))
+    wk["slope_200w"] = np.log(wk["ma_200w"] / wk["ma_200w"].shift(8))
     wk["peak_gap_26w"] = wk["gap_sigma"].rolling(26, min_periods=1).max()
     wk["min_gap_13w"] = wk["gap_sigma"].rolling(13, min_periods=1).min()
     wk["dd_52w"] = wk["tr_close"] / wk["tr_close"].rolling(52, min_periods=10).max() - 1.0
@@ -217,33 +222,61 @@ def build_asset_weekly_frame(key: str, df_daily: pd.DataFrame, macro_df: pd.Data
         streaks.append(cur)
     wk["streak"] = streaks
 
-    stages, gates = [], []
+    stages_tac, stages_sec, gates = [], [], []
     pos = 0.0
     for i in range(len(wk)):
         r = wk.iloc[i]
         if pd.isna(r["ma_slow"]) or pd.isna(r["gap_sigma"]):
-            stages.append(np.nan)
+            stages_tac.append(np.nan)
+            stages_sec.append(np.nan)
             gates.append(0.0)
             continue
         g, p, q = r["gap_sigma"], r["tr_close"], r["ma_fast"]
         v = 0.0 if pd.isna(r["slow_slope"]) else r["slow_slope"]
         imp = 0.0 if pd.isna(r["fast_slope"]) else r["fast_slope"]
+
+        # Check multi-year secular structure (104W 2Y & 200W 4Y MAs)
+        above_200w = (not pd.isna(r["ma_200w"])) and (p >= r["ma_200w"])
+        rising_200w = (not pd.isna(r["slope_200w"])) and (r["slope_200w"] > 0)
+        rising_104w = (not pd.isna(r["slope_104w"])) and (r["slope_104w"] > 0)
+        near_or_above_104w = (not pd.isna(r["ma_104w"])) and (p >= 0.95 * r["ma_104w"])
+        secular_superbull = above_200w and rising_200w and rising_104w and near_or_above_104w
+
         if g >= 0:
             if g >= 1.50 and p >= q:
-                st = 5
+                st_tac = 5
             elif p < q and imp < 0 and (r["peak_gap_26w"] >= 1.25 or r["streak"] >= 26):
-                st = 6
+                st_tac = 6
             elif p < q:
-                st = 3
+                st_tac = 3
             elif r["streak"] <= 6 or v <= 0:
-                st = 1
+                st_tac = 1
             elif r["streak"] <= 18 or g < 0.75:
-                st = 2
+                st_tac = 2
             else:
-                st = 4
+                st_tac = 4
+            st_sec = st_tac
         else:
-            st = 8 if (g <= -1.00 or (v < 0 and r["min_gap_13w"] <= -1.00 and g <= -0.40)) else 7
-        stages.append(st)
+            # A true Stage 8 Bust requires breaking the 200W (4Y) secular trend too (or having no rising 200W support)
+            below_both_secular = (not above_200w) and (not pd.isna(r["ma_104w"]) and p < r["ma_104w"])
+            true_secular_bust = (not (above_200w and rising_200w)) and (
+                g <= -0.85
+                or (below_both_secular and (g <= -0.50 or r["dd_52w"] <= -0.35))
+                or (v < 0 and r["min_gap_13w"] <= -1.00 and g <= -0.40)
+            )
+            st_tac = 8 if true_secular_bust else 7
+
+            # Under the Hierarchical Secular Soros Lens:
+            # If 2Y (104W) & 4Y (200W) secular trends are rising & holding:
+            # - A shallow <3.5% dip near highs (`dd_52w > -0.10`) is Stage 6 Twilight / Rollover Test
+            # - A deeper >=10% shakeout (`dd_52w <= -0.10`, e.g. Gold, Copper, Semis, Nasdaq) is a Secular Stage 3 Secondary Test!
+            if secular_superbull:
+                st_sec = 6 if (r["pct_vs_40w"] >= -3.5 and r["dd_52w"] > -0.10) else 3
+            else:
+                st_sec = st_tac
+
+        stages_tac.append(st_tac)
+        stages_sec.append(st_sec)
 
         prev_below = (i > 0 and not pd.isna(wk.iloc[i - 1]["ma_slow"]) and wk.iloc[i - 1]["tr_close"] < wk.iloc[i - 1]["ma_slow"])
         if pos == 0.0:
@@ -254,7 +287,9 @@ def build_asset_weekly_frame(key: str, df_daily: pd.DataFrame, macro_df: pd.Data
                 pos = 0.0
         gates.append(pos)
 
-    wk["stage"] = stages
+    wk["stage_tactical"] = stages_tac
+    wk["stage_secular"] = stages_sec
+    wk["stage"] = stages_tac
     wk["l1_gate"] = gates
 
     # --- FIRST-PRINCIPLES REFLEXIVE LAYER 2 ---
@@ -409,10 +444,22 @@ def build_dynamic_asset_narrative(key: str, row: dict, macro: dict) -> str:
             f"Active in {st_name} at {px_s} ({vs40:+.1f}% above {ma40_s} 40W anchor), {tone} (L2 {l2:+.0f}). "
             f"Target allocation {wt:.2f}% (vs {base_w:.1f}% base sleeve); ride trend through Stage 3 tests while {ma40_s} holds."
         )
+    if row["l1_gate"] == 0 and row["stage"] == 3:
+        return (
+            f"Secular {st_name} at {px_s}: multi-year bull structure remains intact ({row['pct_vs_200w']:+.1f}% above rising {row['fmt_ma200']} 200W 4Y MA; {vs104:+.1f}% vs {ma104_s} 2Y MA), "
+            f"shaking out weak hands {vs40:+.1f}% below its {ma40_s} 40W tactical anchor. "
+            f"Systematic 40W gate holds 0% in {tb:.2f}% T-Bills (avoiding catching falling knives early) and re-enters {base_w:.1f}%+ sleeve on a confirmed reclaim of {ma40_s} + 10W SMA."
+        )
+    if row["l1_gate"] == 0 and row["stage"] == 6:
+        return (
+            f"Secular {st_name} rollover test at {px_s}: still {row['pct_vs_200w']:+.1f}% above its rising {row['fmt_ma200']} 200W secular trend ({vs104:+.1f}% vs 2Y MA), "
+            f"just {vs40:+.1f}% below its {ma40_s} 40W anchor with Layer 2 at {l2:+.0f}. "
+            f"Tactical gate parks this {base_w:.1f}% sleeve in {tb:.2f}% T-Bills until a Friday close reclaims {ma40_s} + 10W SMA."
+        )
     sec_txt = (
         f"still {vs104:+.1f}% above its 2Y secular MA ({ma104_s})"
         if row["secular_2yr_uptrend"]
-        else f"below its 2Y secular MA ({ma104_s}, {vs104:+.1f}%)"
+        else f"below both its 2Y ({ma104_s}, {vs104:+.1f}%) and 4Y ({row['fmt_ma200']}, {row['pct_vs_200w']:+.1f}%) secular MAs"
     )
     return (
         f"Gated to Cash in {st_name} at {px_s} ({vs40:+.1f}% vs {ma40_s} 40W anchor; {sec_txt}) with Layer 2 at {l2:+.0f}. "
@@ -420,10 +467,15 @@ def build_dynamic_asset_narrative(key: str, row: dict, macro: dict) -> str:
     )
 
 
-def run_full_soros_pipeline(enable_live_fetch: bool = True, base_scheme: str = "macro_neutral") -> dict:
+def run_full_soros_pipeline(
+    enable_live_fetch: bool = True,
+    base_scheme: str = "macro_neutral",
+    stage_lens: str = "secular",
+) -> dict:
     """
     Executes the complete dynamic Soros Two-Layer pipeline from historical seed + live market/on-chain sync.
     base_scheme options: 'macro_neutral' (default, zero winner bias), 'equal_weight', 'sqrt_vol', 'strategic_growth'
+    stage_lens options: 'secular' (default, 104W/200W + 40W hierarchical Soros stages) or 'tactical' (40W swing only)
     """
     manifest, asset_dfs, macro_raw, extra = load_seed_and_sync_live(enable_live_fetch=enable_live_fetch)
     cm_df = extra["cm_df"]
@@ -623,9 +675,13 @@ def run_full_soros_pipeline(enable_live_fetch: bool = True, base_scheme: str = "
         meta = manifest["assets"][k]
         f_k = frames[k]
         r = f_k.iloc[-1]
-        st_num = int(r["stage"])
+        st_tac_num = int(r["stage_tactical"])
+        st_sec_num = int(r["stage_secular"])
+        st_num = st_sec_num if stage_lens == "secular" else st_tac_num
         dd_52 = float(r["dd_52w"]) * 100.0
         yrs_hist = round((f_k.index[-1] - f_k.index[0]).days / 365.25, 1)
+        ma200_val = float(r["px_ma_200w"]) if not pd.isna(r["px_ma_200w"]) else float(r["px_ma_104w"])
+        vs200_val = float(r["pct_vs_200w"]) if not pd.isna(r["pct_vs_200w"]) else float(r["pct_vs_104w"])
         row_dict = {
             "key": k,
             "short": meta["short"],
@@ -638,21 +694,27 @@ def run_full_soros_pipeline(enable_live_fetch: bool = True, base_scheme: str = "
             "ma_10w": round(float(r["px_ma_fast"]), 2 if r["px_ma_fast"] >= 10 else 4),
             "ma_40w": round(float(r["px_ma_slow"]), 2 if r["px_ma_slow"] >= 10 else 4),
             "ma_104w": round(float(r["px_ma_104w"]), 2 if r["px_ma_104w"] >= 10 else 4),
+            "ma_200w": round(ma200_val, 2 if ma200_val >= 10 else 4),
             "fmt_price": fmt_price(float(r["px_close"]), meta["unit"]),
             "fmt_ma10": fmt_price(float(r["px_ma_fast"]), meta["unit"]),
             "fmt_ma40": fmt_price(float(r["px_ma_slow"]), meta["unit"]),
             "fmt_ma104": fmt_price(float(r["px_ma_104w"]), meta["unit"]),
+            "fmt_ma200": fmt_price(ma200_val, meta["unit"]),
             "aux_usdjpy": round(float(r["aux_usdjpy"]), 2) if "aux_usdjpy" in r and not pd.isna(r["aux_usdjpy"]) else None,
             "pct_vs_10w": round(float(r["pct_vs_10w"]), 2),
             "pct_vs_40w": round(float(r["pct_vs_40w"]), 2),
             "pct_vs_104w": round(float(r["pct_vs_104w"]), 2),
+            "pct_vs_200w": round(vs200_val, 2),
             "secular_2yr_uptrend": bool(r["tr_close"] >= r["ma_104w"]),
+            "secular_4yr_uptrend": bool(not pd.isna(r["ma_200w"]) and r["tr_close"] >= r["ma_200w"]),
             "gap_sigma": round(float(r["gap_sigma"]), 2),
             "gap_104w_sigma": round(float(r["gap_104w_sigma"]), 2),
             "rsi_14w": round(float(r["rsi_14w"]), 1),
             "ann_vol_pct": round(float(r["ann_vol"]) * 100.0, 1),
             "dd_52w_pct": round(dd_52, 1),
             "stage": st_num,
+            "stage_secular": st_sec_num,
+            "stage_tactical": st_tac_num,
             "stage_short": STAGE_META[st_num]["short"],
             "stage_name": STAGE_META[st_num]["name"],
             "stage_color": STAGE_META[st_num]["color"],
