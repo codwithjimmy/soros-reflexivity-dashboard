@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.streamlit/secrets.toml
+data/
+_check.js
+test_*.py
+verify_*.py
+redteam_audit.py
+probe_news_apis.py

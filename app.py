@@ -15,6 +15,7 @@ from soros_engine import (
     calc_perf_metrics,
     run_full_soros_pipeline,
 )
+from soros_news_layer3 import fetch_layer3_soros_intelligence
 
 st.set_page_config(
     page_title="Soros Reflexivity Cycle & L2 Macro Allocator",
@@ -60,6 +61,11 @@ st.markdown(
 @st.cache_data(ttl=1800, show_spinner="Syncing live Yahoo Finance & CoinMetrics On-Chain feeds...")
 def load_cached_pipeline(base_scheme: str, stage_lens: str = "secular", live_fetch: bool = True) -> dict:
     return run_full_soros_pipeline(enable_live_fetch=live_fetch, base_scheme=base_scheme, stage_lens=stage_lens)
+
+
+@st.cache_data(ttl=14400, show_spinner="Reading StockData.org entity sentiment, headlines & shadow-credit plumbing...")
+def load_cached_layer3(live_assets: list, macro: dict) -> dict:
+    return fetch_layer3_soros_intelligence(live_assets, macro)
 
 
 SCHEME_LABELS = {
@@ -122,10 +128,8 @@ with st.sidebar:
     st.markdown("### 🧭 Gate vs. Dial Architecture")
     st.caption(
         "**Layer 1 (Price/Vol Spine)** = Binary Gate (`IN` above 40W SMA vs `OUT` in 3M T-Bills). Never fights the tape.\n\n"
-        "**Layer 2 (Soros Reflexive Engine)** = Continuous Conviction Dial (`0.42×` to `1.45×`) driven by causal rolling z-scores of:\n"
-        "- **P1 (40%)**: Asset-Specific Credit, Rate & DXY Manipulative Loop\n"
-        "- **P2 (30%)**: VIX / MOVE & Own-Vol VaR Stress\n"
-        "- **P3 (30%)**: Orthogonal 2Y (`104W`) Stretch, Washout Depth, BTC On-Chain `MVRV`, & `Δ13W` Reflexive Choke/Boost"
+        "**Layer 2 (Soros Reflexive Engine)** = Continuous Conviction Dial (`0.42×` to `1.45×`) driven by causal rolling z-scores of Credit/Rates/DXY, VIX/MOVE, and Orthogonal 2Y (`104W`) Stretch + BTC On-Chain `MVRV`.\n\n"
+        "**Layer 3 (Live News-vs.-Price Divergence)** = StockData.org entity sentiment + Yahoo Finance wire + Shadow Credit (`BIZD`), Crude-vs-`XLE`, and `MSTR`-vs-`BTC` monitors (kept strictly out of historical backtest weights)."
     )
 
 
@@ -136,24 +140,27 @@ def render_dashboard_body():
     live_assets = data["live_assets"]
     cash_pct = data["cash_target_pct"]
     risk_pct = data["active_risk_pct"]
+    l3 = load_cached_layer3(live_assets, macro)
+    asset_news = l3.get("asset_news", {})
 
     # Header Row
-    c_title, c_badge = st.columns([3.2, 1.3])
+    c_title, c_badge = st.columns([3.0, 1.5])
     with c_title:
-        st.markdown("## Sorosian Reflexivity Cycle & Two-Layer Macro Allocator")
+        st.markdown("## Sorosian Reflexivity Cycle & Three-Layer Macro Allocator")
     with c_badge:
         status_icon = "🟢 Live Synced" if sync["live_synced"] else "🟡 Offline Seed Fallback"
+        sd_tag = f"StockData ({l3['stockdata_calls']} batches)" if l3.get("stockdata_active") else "YF Wire"
         st.caption(
-            f"**{status_icon}** · Market Date: `{macro['as_of']}`  \n"
+            f"**{status_icon}** · Market: `{macro['as_of']}` · News: `{sd_tag}`  \n"
             f"Synced: `{macro['synced_at_utc']}` · On-Chain: `{macro['cm_as_of']}`"
         )
 
     # Top Action Callout Banner
     active_list = [a for a in live_assets if a["target_wt_pct"] > 0]
     active_desc = (
-        ", ".join(f"**{a['short']} ({a['etf']}: {a['target_wt_pct']:.2f}% / ${portfolio_usd * a['target_wt_pct'] / 100:,.0f})**" for a in active_list)
+        ", ".join(f"<b>{a['short']} ({a['etf']}: {a['target_wt_pct']:.2f}% / ${portfolio_usd * a['target_wt_pct'] / 100:,.0f})</b>" for a in active_list)
         if active_list
-        else "**None (0% Risk Assets)**"
+        else "<b>None (0% Risk Assets)</b>"
     )
     tlt_row = next(a for a in live_assets if a["key"] == "TLT")
     btc_row = next(a for a in live_assets if a["key"] == "BTC")
@@ -216,6 +223,7 @@ def render_dashboard_body():
 
     tabs = st.tabs([
         "🎯 Live Portfolio & 14-Asset Readouts",
+        "📰 Layer 3: Live News & Soros Divergence",
         "🔄 Soros Cycle Map & Asset Inspector",
         "🧠 Layer 2 Reflexivity & On-Chain Plumbing",
         "📈 64-Yr Walk-Forward Backtest Lab",
@@ -322,11 +330,10 @@ def render_dashboard_body():
                     "Secular 4Y": "Bull (>200W)" if a["secular_4yr_uptrend"] else "Broken (<200W)",
                     "Soros Stage": a["stage_short"],
                     "40W Gate": "IN (1)" if a["l1_gate"] == 1 else "CASH (0)",
-                    "P1 Liq": int(a["p1_liq"]),
-                    "P2 Vol": int(a["p2_vol"]),
-                    "P3 Refl": int(a["p3_val"]),
                     "L2 Score": a["l2_score"],
                     "L2 Dial": f"{a['l2_mult']:.2f}×",
+                    "L3 News Sent": asset_news.get(a["key"], {}).get("sentiment", 0.0),
+                    "L3 Divergence": asset_news.get(a["key"], {}).get("badge", "—"),
                     "Base %": a["base_wt_pct"],
                     "Target %": a["target_wt_pct"],
                     "Target $": round(portfolio_usd * a["target_wt_pct"] / 100.0, 0),
@@ -342,6 +349,7 @@ def render_dashboard_body():
                 "vs 40W %": st.column_config.NumberColumn("vs 40W %", format="%+.2f%%"),
                 "vs 200W (4Y) %": st.column_config.NumberColumn("vs 200W (4Y) %", format="%+.1f%%"),
                 "L2 Score": st.column_config.NumberColumn("L2 Score", format="%+.1f"),
+                "L3 News Sent": st.column_config.NumberColumn("L3 Sent", format="%+.2f"),
                 "Base %": st.column_config.NumberColumn("Base %", format="%.2f%%"),
                 "Target %": st.column_config.NumberColumn("Target %", format="%.2f%%"),
                 "Target $": st.column_config.NumberColumn("Target $", format="$%,.0f"),
@@ -362,6 +370,17 @@ def render_dashboard_body():
             target_col = c_left if idx_card % 2 == 0 else c_right
             gate_bg = "rgba(52,211,153,0.18)" if a["l1_gate"] > 0 else "rgba(148,163,184,0.15)"
             gate_fg = "#34d399" if a["l1_gate"] > 0 else "#cbd5e1"
+            n_info = asset_news.get(a["key"], {})
+            l3_badge = n_info.get("badge", "")
+            l3_col = n_info.get("color", "#94a3b8")
+            l3_hl = n_info.get("top_headline", "")
+            hl_html = (
+                f'<div style="font-size:0.78rem; color:#94a3b8; margin-top:0.38rem; border-top:1px solid rgba(148,163,184,0.12); padding-top:0.32rem;">'
+                f'<b style="color:{l3_col};">{l3_badge}</b> (Sent {n_info.get("sentiment", 0):+.2f} · 5D {n_info.get("ret_5d", 0):+.1f}%): '
+                f'<i>{l3_hl}</i></div>'
+                if l3_badge
+                else ""
+            )
             with target_col:
                 st.markdown(
                     f"""
@@ -390,13 +409,133 @@ def render_dashboard_body():
                         <div style="font-size:0.88rem; color:#dbeafe; line-height:1.45;">
                             {a['summary']}
                         </div>
+                        {hl_html}
                     </div>
                     """,
                     unsafe_allow_html=True,
                 )
 
-    # ==================== TAB 2: SOROS CYCLE MAP & ASSET INSPECTOR ====================
+    # ==================== TAB 2: LAYER 3 LIVE NEWS & SOROS DIVERGENCE ====================
     with tabs[1]:
+        st.markdown("#### 📰 Layer 3 · Soros Live CIO Briefing, Shadow-Credit Plumbing & News-vs.-Price Divergence")
+        st.caption(
+            "Powered by **StockData.org Entity-Sentiment API** + **Yahoo Finance Live Wire** (cached every 4h to preserve API quota; "
+            "kept strictly separate from 64-year backtested Layer 1+2 weights to prevent short-history bias)."
+        )
+
+        plumb = l3.get("plumbing", {})
+        sc_p = plumb.get("shadow_credit", {})
+        od_p = plumb.get("oil_divergence", {})
+        mw_p = plumb.get("mstr_wrapper", {})
+
+        p_c1, p_c2, p_c3 = st.columns(3)
+        p_c1.metric(
+            "Shadow AI / Private Credit (BIZD vs IEF)",
+            f"${sc_p.get('bizd_px', 0) or 0:.2f}",
+            f"{sc_p.get('ratio_vs_50d_pct', 0):+.2f}% vs 50D · {sc_p.get('status', 'N/A')[:24]}",
+            delta_color="inverse" if sc_p.get("stressed") else "normal",
+        )
+        p_c2.metric(
+            "Physical Crude vs Energy (WTI vs XLE)",
+            f"${od_p.get('wti_px', 0) or 0:.2f}/bbl",
+            f"WTI 20D {od_p.get('wti_20d_pct', 0):+.1f}% vs XLE {od_p.get('xle_20d_pct', 0):+.1f}%",
+            delta_color="inverse" if od_p.get("diverging") else "normal",
+        )
+        p_c3.metric(
+            "BTC Corporate-Treasury Bid (MSTR vs BTC)",
+            f"${mw_p.get('mstr_px', 0) or 0:.2f}",
+            f"MSTR/BTC {mw_p.get('ratio_vs_50d_pct', 0):+.1f}% vs 50D · 5D {mw_p.get('mstr_5d_pct', 0):+.1f}%",
+            delta_color="inverse" if mw_p.get("broken") else "normal",
+        )
+
+        st.markdown("##### 🧠 Live Auto-Generated Soros Reflexive Briefing")
+        for b_line in l3.get("cio_briefing", []):
+            st.markdown(f"- {b_line}")
+
+        if asset_news:
+            c_scat, c_tbl = st.columns([1.25, 1.35])
+            with c_scat:
+                st.markdown("##### News Sentiment vs. 5-Day Price Reaction Quadrant")
+                fig_div = go.Figure()
+                fig_div.add_hline(y=0, line_dash="dot", line_color="rgba(148,163,184,0.4)")
+                fig_div.add_vline(x=0, line_dash="dot", line_color="rgba(148,163,184,0.4)")
+                xs = [asset_news[a["key"]]["sentiment"] for a in live_assets]
+                ys = [asset_news[a["key"]]["ret_5d"] for a in live_assets]
+                cols = [asset_news[a["key"]]["color"] for a in live_assets]
+                txts = [a["short"] for a in live_assets]
+                hovs = [
+                    f"<b>{a['name']}</b><br>{asset_news[a['key']]['badge']}<br>"
+                    f"News Sentiment: {asset_news[a['key']]['sentiment']:+.2f}<br>"
+                    f"5D Return: {asset_news[a['key']]['ret_5d']:+.2f}% · 20D: {asset_news[a['key']]['ret_20d']:+.1f}%<br>"
+                    f"Headline: {asset_news[a['key']]['top_headline'][:75]}"
+                    for a in live_assets
+                ]
+                fig_div.add_trace(
+                    go.Scatter(
+                        x=xs, y=ys, mode="markers+text", text=txts, textposition="top center",
+                        marker=dict(size=13, color=cols, line=dict(width=1.5, color="#0b0f19")),
+                        hovertext=hovs, hoverinfo="text", name="14 Assets",
+                    )
+                )
+                fig_div.add_annotation(x=-0.35, y=max(ys + [3.0]) * 0.85, text="🟢 Bullish Surviving Test<br>(Bad News, Rising Price)", showarrow=False, font=dict(size=10, color="#34d399"))
+                fig_div.add_annotation(x=0.35, y=min(ys + [-3.0]) * 0.85, text="🚨 Bearish News Failure<br>(Good News, Falling Price)", showarrow=False, font=dict(size=10, color="#f87171"))
+                fig_div.update_layout(
+                    height=390, margin=dict(l=10, r=10, t=15, b=15),
+                    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(19,27,46,0.42)",
+                    xaxis=dict(title="Blended News Sentiment (-1 Panic to +1 Euphoria)", range=[-0.75, 0.75], gridcolor="rgba(148,163,184,0.12)"),
+                    yaxis=dict(title="5-Day Price Reaction (%)", ticksuffix="%", gridcolor="rgba(148,163,184,0.12)"),
+                    showlegend=False,
+                )
+                st.plotly_chart(fig_div, width="stretch")
+
+            with c_tbl:
+                st.markdown("##### Per-Asset Soros Divergence & Headline Readout")
+                div_df = pd.DataFrame([
+                    {
+                        "Asset": a["short"],
+                        "Stage": a["stage_short"],
+                        "News Sent": asset_news[a["key"]]["sentiment"],
+                        "5D Px %": asset_news[a["key"]]["ret_5d"],
+                        "20D Px %": asset_news[a["key"]]["ret_20d"],
+                        "Soros Divergence Signal": asset_news[a["key"]]["badge"],
+                        "Latest Headline": asset_news[a["key"]]["top_headline"],
+                    }
+                    for a in live_assets
+                ])
+                st.dataframe(
+                    div_df,
+                    width="stretch",
+                    hide_index=True,
+                    height=390,
+                    column_config={
+                        "News Sent": st.column_config.NumberColumn(format="%+.2f"),
+                        "5D Px %": st.column_config.NumberColumn(format="%+.2f%%"),
+                        "20D Px %": st.column_config.NumberColumn(format="%+.1f%%"),
+                    },
+                )
+
+            st.markdown("##### 📡 Live Multi-Asset News & Entity-Sentiment Wire (`StockData.org` + `Yahoo Finance`)")
+            wire_cols = st.columns(2)
+            for idx_w, item in enumerate(l3.get("headline_stream", [])[:14]):
+                sc_v = item.get("sentiment", 0.0)
+                sc_c = "#34d399" if sc_v > 0.1 else ("#f87171" if sc_v < -0.1 else "#94a3b8")
+                link_html = f'<a href="{item["url"]}" target="_blank" style="color:#f8fafc; text-decoration:none; font-weight:600;">{item["title"]}</a>' if item.get("url") else f'<b>{item["title"]}</b>'
+                with wire_cols[idx_w % 2]:
+                    st.markdown(
+                        f"""
+                        <div class="asset-card" style="padding:0.7rem 0.9rem; margin-bottom:0.55rem;">
+                            <div style="font-size:0.75rem; color:#94a3b8; margin-bottom:0.2rem;">
+                                <span class="pill" style="background:{sc_c}22; color:{sc_c};">{item.get('symbols', '')} · {sc_v:+.2f}</span>
+                                {item.get('source', '')} · {item.get('published', '')}
+                            </div>
+                            <div style="font-size:0.88rem; line-height:1.35;">{link_html}</div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
+    # ==================== TAB 3: SOROS CYCLE MAP & ASSET INSPECTOR ====================
+    with tabs[2]:
         st.markdown("#### Live 14-Asset Placement on the Sorosian Boom-Bust Reflexivity Curve")
         # Smooth archetypal Soros curve
         curve_x = [2, 11, 23, 31, 35, 41, 48, 56, 61, 67, 73, 79, 85, 91, 97]
@@ -551,8 +690,8 @@ def render_dashboard_body():
         st.plotly_chart(fig_insp, width="stretch")
         st.info(f"**Live {a_meta['short']} Summary:** {a_meta['summary']}")
 
-    # ==================== TAB 3: LAYER 2 REFLEXIVITY & ON-CHAIN PLUMBING ====================
-    with tabs[2]:
+    # ==================== TAB 4: LAYER 2 REFLEXIVITY & ON-CHAIN PLUMBING ====================
+    with tabs[3]:
         st.markdown("#### Real-Time Layer 2 Macro Plumbing & Bitcoin On-Chain Cost-Basis Engine")
         m_sub = data["macro_df"].dropna(subset=["ust10y"]).tail(522)  # Trailing 10 years weekly
 
@@ -611,8 +750,8 @@ def render_dashboard_body():
             hide_index=True,
         )
 
-    # ==================== TAB 4: 64-YR WALK-FORWARD BACKTEST LAB ====================
-    with tabs[3]:
+    # ==================== TAB 5: 64-YR WALK-FORWARD BACKTEST LAB ====================
+    with tabs[4]:
         st.markdown("#### Multi-Decade Walk-Forward Portfolio Backtest (Monday Execution + Friction + T-Bill Cash Sweep)")
         h_choice = st.radio(
             "Select Test Window",
@@ -725,8 +864,8 @@ def render_dashboard_body():
                 })
         st.dataframe(pd.DataFrame(indiv_rows), width="stretch", hide_index=True)
 
-    # ==================== TAB 5: FIRST-PRINCIPLES RED-TEAM AUDIT ====================
-    with tabs[4]:
+    # ==================== TAB 6: FIRST-PRINCIPLES RED-TEAM AUDIT ====================
+    with tabs[5]:
         st.markdown("#### 🛡️ First-Principles Anti-Hindsight & Reflexivity Red-Team Audit")
         c_r1, c_r2 = st.columns(2)
         with c_r1:
