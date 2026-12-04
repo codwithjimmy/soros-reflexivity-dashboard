@@ -1,0 +1,92 @@
+name: Daily George Soros Post-Close CIO Memo
+
+on:
+  schedule:
+    # 1:15 PM America/Los_Angeles (4:15 PM ET US Market Post-Close), Mon-Fri:
+    # - PDT (UTC-7, Mar-Nov): 20:15 UTC
+    # - PST (UTC-8, Nov-Mar): 21:15 UTC
+    # The DST gate step below ensures only the active Pacific offset runs each weekday.
+    - cron: "15 20 * * 1-5"
+    - cron: "15 21 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Optional note for manual on-demand Soros memo run"
+        required: false
+        default: "Manual CIO briefing refresh"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-soros-memo
+  cancel-in-progress: false
+
+jobs:
+  generate-soros-memo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check America/Los_Angeles DST offset for scheduled runs
+        id: tz_gate
+        run: |
+          PT_OFFSET=$(TZ="America/Los_Angeles" date +%z)
+          PT_NOW=$(TZ="America/Los_Angeles" date "+%Y-%m-%d %H:%M:%S %Z")
+          echo "Pacific time now: $PT_NOW (offset $PT_OFFSET), event=${{ github.event_name }}, schedule=${{ github.event.schedule }}"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "15 20 * * 1-5" ] && [ "$PT_OFFSET" != "-0700" ]; then
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              echo "Skipping 20:15 UTC slot because Pacific Time is currently PST ($PT_OFFSET)."
+              exit 0
+            fi
+            if [ "${{ github.event.schedule }}" = "15 21 * * 1-5" ] && [ "$PT_OFFSET" != "-0800" ]; then
+              echo "should_run=false" >> "$GITHUB_OUTPUT"
+              echo "Skipping 21:15 UTC slot because Pacific Time is currently PDT ($PT_OFFSET)."
+              exit 0
+            fi
+          fi
+          echo "should_run=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        if: steps.tz_gate.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        if: steps.tz_gate.outputs.should_run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install dependencies
+        if: steps.tz_gate.outputs.should_run == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Generate Post-Close George Soros CIO Memo
+        if: steps.tz_gate.outputs.should_run == 'true'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          STOCKDATA_API_KEY: ${{ secrets.STOCKDATA_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ] && [ -z "$OPENAI_API_KEY" ]; then
+            echo "::warning::GEMINI_API_KEY is not configured in GitHub Actions Secrets yet — running deterministic Soros post-close memo fallback."
+          fi
+          python daily_soros_cio.py
+
+      - name: Commit and push updated Soros Memo to main
+        if: steps.tz_gate.outputs.should_run == 'true'
+        run: |
+          git config user.name "George Soros CIO Bot"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data_memos/latest_memo.json data_memos/memo_history.json
+          if git diff --cached --quiet; then
+            echo "No changes to data_memos/."
+          else
+            MARKET_DATE=$(python -c "import json; print(json.load(open('data_memos/latest_memo.json'))['market_date'])")
+            git commit -m "🎩 Daily Soros Post-Close Memo (${MARKET_DATE})"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
