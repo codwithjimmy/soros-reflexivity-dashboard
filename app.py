@@ -16,6 +16,7 @@ from soros_engine import (
     run_full_soros_pipeline,
 )
 from soros_news_layer3 import fetch_layer3_soros_intelligence
+from soros_option_scanner import scan_triple_lock_options
 from daily_soros_cio import (
     generate_and_save_daily_soros_memo,
     get_secret,
@@ -72,6 +73,11 @@ def load_cached_pipeline(base_scheme: str, stage_lens: str = "secular", live_fet
 @st.cache_data(ttl=14400, show_spinner="Reading StockData.org entity sentiment, headlines & shadow-credit plumbing...")
 def load_cached_layer3(live_assets: list, macro: dict) -> dict:
     return fetch_layer3_soros_intelligence(live_assets, macro)
+
+
+@st.cache_data(ttl=3600, show_spinner="Pricing 75-DTE Triple-Lock Option Spreads & 40W Baton Handoffs...")
+def load_cached_options(live_assets: list, macro: dict, l3: dict, portfolio_usd: float, cash_pct: float) -> dict:
+    return scan_triple_lock_options(live_assets, macro, l3, portfolio_usd=portfolio_usd, cash_pct=cash_pct)
 
 
 SCHEME_LABELS = {
@@ -148,6 +154,7 @@ def render_dashboard_body():
     risk_pct = data["active_risk_pct"]
     l3 = load_cached_layer3(live_assets, macro)
     asset_news = l3.get("asset_news", {})
+    opt_scan = load_cached_options(live_assets, macro, l3, float(portfolio_usd), cash_pct)
 
     # Header Row
     c_title, c_badge = st.columns([3.0, 1.5])
@@ -248,6 +255,7 @@ def render_dashboard_body():
     tabs = st.tabs([
         "🎯 Live Portfolio & 14-Asset Readouts",
         "🎩 Soros Daily Memo & Live News",
+        "⚡ Triple-Lock Option Plays",
         "🔄 Soros Cycle Map & Asset Inspector",
         "🧠 Layer 2 Reflexivity & On-Chain Plumbing",
         "📈 64-Yr Walk-Forward Backtest Lab",
@@ -339,6 +347,47 @@ def render_dashboard_body():
                 for w in watch
             ]
             st.dataframe(pd.DataFrame(watch_rows), width="stretch", hide_index=True)
+
+        # Front-Page Triple-Lock Convexity & Option Setup Strip
+        top_opt_setups = [s for s in opt_scan.get("setups", []) if s["status_tier"] in ("actionable", "stalking", "coiled_knife")][:4]
+        if top_opt_setups:
+            st.markdown("#### ⚡ Front-Page Triple-Lock Option Setup Alerts (T-Bill Yield Convexity Sleeve)")
+            st.caption(
+                f"**Risk-Free T-Bill Interest Pool:** `${opt_scan['annual_tbill_yield_usd']:,.0f}/yr` (`${opt_scan['quarterly_tbill_yield_usd']:,.0f}/qtr`) · "
+                f"**Per-Trade Risk Cap:** `${opt_scan['per_trade_risk_cap_usd']:,.0f}` (`0.50%`) · "
+                f"**Active `3/3` Setups:** `{opt_scan['actionable_count']}` · **Coiled `2/3` Setups:** `{opt_scan['stalking_count']}` "
+                f"*(Open **Tab 3: ⚡ Triple-Lock Option Plays** for interactive Baton-Handoff payoff curves & all 14 setups)*"
+            )
+            fp_cols = st.columns(min(4, len(top_opt_setups)))
+            for idx_o, s_opt in enumerate(top_opt_setups):
+                sp = s_opt["spread"]
+                tier_col = "#34d399" if s_opt["status_tier"] == "actionable" else ("#f59e0b" if s_opt["status_tier"] == "stalking" else "#fb923c")
+                with fp_cols[idx_o]:
+                    st.markdown(
+                        f"""
+                        <div class="asset-card" style="border-top:3px solid {tier_col}; height:100%;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:0.3rem;">
+                                <span style="font-weight:800; font-size:0.98rem; color:#f8fafc;">{s_opt['opt_tkr']} ({s_opt['short']})</span>
+                                <span class="pill" style="background:{tier_col}22; color:{tier_col}; margin-right:0;">{s_opt['status_badge']}</span>
+                            </div>
+                            <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:0.35rem;">
+                                Spot <b>${s_opt['spot']:.2f}</b> &nbsp;→&nbsp; 40W Baton <b>${s_opt['ma40_etf']:.2f}</b> ({s_opt['gap_to_40w_pct']:+.1f}%)
+                            </div>
+                            <div style="font-size:0.86rem; font-weight:700; color:#38bdf8; margin-bottom:0.25rem;">
+                                {sp['ticket_str']}
+                            </div>
+                            <div style="font-size:0.8rem; color:#e2e8f0; margin-bottom:0.35rem;">
+                                Est. Debit <b>${sp['debit']:.2f}</b> ({s_opt['contracts']}x = <b>${s_opt['total_risk_usd']:,.0f}</b> risk)
+                                &nbsp;→&nbsp; <b style="color:#34d399;">${s_opt['total_max_value_usd']:,.0f} ({sp['payout_mult']:.1f}×)</b>
+                            </div>
+                            <div style="font-size:0.75rem; color:#cbd5e1; line-height:1.35;">
+                                <b>L1:</b> {s_opt['lock1_label']}<br>
+                                <b>Next:</b> {s_opt['trigger_needed']}
+                            </div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
 
         st.markdown("#### Complete 14-Asset Two-Layer Diagnostic Matrix")
         matrix_df = pd.DataFrame(
@@ -479,9 +528,9 @@ def render_dashboard_body():
                 else "Add GEMINI_API_KEY in Streamlit Cloud Secrets (or GitHub Actions Secrets) to enable live LLM + Google Search synthesis."
             )
             if st.button("🎩 Refresh Soros Memo Now", width="stretch", help=btn_help):
-                with st.spinner("George Soros is reading the 14-asset tape, shadow credit, RSS wires & live search..."):
+                with st.spinner("George Soros is reading the 14-asset tape, shadow credit, option setups & live search..."):
                     fresh_m = generate_and_save_daily_soros_memo(
-                        require_llm=False, preloaded_pipeline=data, preloaded_l3=l3
+                        require_llm=False, preloaded_pipeline=data, preloaded_l3=l3, preloaded_options=opt_scan
                     )
                     st.session_state["live_soros_memo"] = fresh_m
                     st.rerun()
@@ -638,8 +687,174 @@ def render_dashboard_body():
                         unsafe_allow_html=True,
                     )
 
-    # ==================== TAB 3: SOROS CYCLE MAP & ASSET INSPECTOR ====================
+    # ==================== TAB 3: TRIPLE-LOCK OPTION PLAYS (BATON HANDOFF) ====================
     with tabs[2]:
+        st.markdown("#### ⚡ Soros Triple-Lock Option Plays & `40W` Baton-Handoff Convexity Engine")
+        st.caption(
+            "**1. Wait for a Big Sigma Stretch (`≥ 1.5σ`)** → **2. Wait for Bad News to Stop Hurting (or Good News to Stop Helping)** → "
+            "**3. Enter a 75-DTE Debit Spread into the `40W` Moving Average for a `3×–5×` Locked-In Gain** — funded strictly from free 3M T-Bill interest so principal is never dented."
+        )
+
+        oc1, oc2, oc3, oc4 = st.columns(4)
+        oc1.metric(
+            "Annual Free T-Bill Yield Pool",
+            f"${opt_scan['annual_tbill_yield_usd']:,.0f} / yr",
+            f"${opt_scan['quarterly_tbill_yield_usd']:,.0f} / qtr @ {macro['tbill']:.2f}%",
+        )
+        oc2.metric(
+            "Max Risk Cap Per Trade",
+            f"${opt_scan['per_trade_risk_cap_usd']:,.0f}",
+            f"{(opt_scan['per_trade_risk_cap_usd'] / portfolio_usd) * 100:.2f}% of ${portfolio_usd:,.0f} (~6 wks T-Bill yield)",
+        )
+        oc3.metric(
+            "🟢 3/3 Actionable Setups",
+            f"{opt_scan['actionable_count']}",
+            "All 3 locks open today",
+        )
+        oc4.metric(
+            "🟡/🟠 2/3 Coiled Setups",
+            f"{opt_scan['stalking_count']}",
+            "Stretched — awaiting Lock 2 tape test",
+        )
+
+        all_setups = opt_scan.get("setups", [])
+        if all_setups:
+            st.divider()
+            st.markdown("##### 🏃 Interactive Relay-Race Payoff & `40W` Baton-Handoff Inspector")
+            sel_opt_idx = st.selectbox(
+                "Select ETF Option Setup to Inspect",
+                options=list(range(len(all_setups))),
+                format_func=lambda i: (
+                    f"{all_setups[i]['opt_tkr']} ({all_setups[i]['short']}) — "
+                    f"{all_setups[i]['status_badge']} · {all_setups[i]['spread']['ticket_str']} "
+                    f"[{all_setups[i]['spread']['payout_mult']:.1f}× Max]"
+                ),
+                index=0,
+            )
+            s_sel = all_setups[sel_opt_idx]
+            sp_sel = s_sel["spread"]
+
+            col_payoff, col_card = st.columns([1.45, 1.15])
+            with col_payoff:
+                spot_v = s_sel["spot"]
+                ma40_v = s_sel["ma40_etf"]
+                k_l = sp_sel["k_long"]
+                k_s = sp_sel["k_short"]
+                deb_v = sp_sel["debit"]
+                cnt_v = s_sel["contracts"]
+
+                p_min = min(spot_v, ma40_v, k_l, k_s) * 0.86
+                p_max = max(spot_v, ma40_v, k_l, k_s) * 1.18
+                px_grid = np.linspace(p_min, p_max, 160)
+
+                if sp_sel["direction"] == "BULL CALL SPREAD":
+                    opt_pnl_curve = (np.maximum(0.0, px_grid - k_l) - np.maximum(0.0, px_grid - k_s) - deb_v) * 100.0 * cnt_v
+                    # Core ETF sleeve takes the baton above the 40W MA (~7% base sleeve weight)
+                    core_notional = portfolio_usd * 0.075
+                    core_shares = core_notional / max(1.0, ma40_v)
+                    core_pnl_curve = np.where(px_grid >= ma40_v, (px_grid - ma40_v) * core_shares, 0.0)
+                    comb_curve = opt_pnl_curve + core_pnl_curve
+                else:
+                    opt_pnl_curve = (np.maximum(0.0, k_l - px_grid) - np.maximum(0.0, k_s - px_grid) - deb_v) * 100.0 * cnt_v
+                    comb_curve = opt_pnl_curve
+
+                fig_opt = go.Figure()
+                fig_opt.add_hline(y=0, line_dash="dot", line_color="rgba(148,163,184,0.45)")
+                fig_opt.add_vline(
+                    x=spot_v, line_dash="dot", line_color="#94a3b8",
+                    annotation_text=f"Spot ${spot_v:.2f}", annotation_position="top left",
+                )
+                fig_opt.add_vline(
+                    x=ma40_v, line_dash="dash", line_color="#f59e0b",
+                    annotation_text=f"40W Baton ${ma40_v:.2f}", annotation_position="top right",
+                )
+                fig_opt.add_trace(
+                    go.Scatter(
+                        x=px_grid, y=opt_pnl_curve, mode="lines",
+                        name=f"Runner 1 · {s_sel['opt_tkr']} Spread Alone ($)",
+                        line=dict(color="#38bdf8", width=2.4, dash="dash" if sp_sel["direction"] == "BULL CALL SPREAD" else "solid"),
+                    )
+                )
+                if sp_sel["direction"] == "BULL CALL SPREAD":
+                    fig_opt.add_trace(
+                        go.Scatter(
+                            x=px_grid, y=comb_curve, mode="lines",
+                            name="Combined Relay (Spread + Core ETF > 40W)",
+                            line=dict(color="#34d399", width=3.0),
+                        )
+                    )
+                fig_opt.update_layout(
+                    height=370,
+                    margin=dict(l=15, r=15, t=30, b=15),
+                    paper_bgcolor="rgba(0,0,0,0)",
+                    plot_bgcolor="rgba(19,27,46,0.42)",
+                    xaxis=dict(title=f"{s_sel['opt_tkr']} ETF Price at Expiration ($)", tickprefix="$", gridcolor="rgba(148,163,184,0.12)"),
+                    yaxis=dict(title="Net P&L ($ USD)", tickprefix="$", gridcolor="rgba(148,163,184,0.12)"),
+                    legend=dict(orientation="h", y=1.12, x=0),
+                )
+                st.plotly_chart(fig_opt, width="stretch")
+
+            with col_card:
+                st.markdown(
+                    f"""
+                    <div class="soros-banner" style="margin-bottom:0.5rem;">
+                        <div style="font-size:0.78rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">
+                            {s_sel['opt_label']} · {s_sel['stage_short']}
+                        </div>
+                        <div style="font-size:1.08rem; font-weight:800; color:#f8fafc; margin:0.25rem 0;">
+                            {sp_sel['ticket_str']}
+                        </div>
+                        <div style="font-size:0.86rem; color:#cbd5e1; line-height:1.55;">
+                            • <b>Suggested Size:</b> <b>{s_sel['contracts']} spread(s)</b> @ Est. Net Debit <b>${sp_sel['debit']:.2f}/sh</b> (Est. IV {sp_sel['iv_pct']:.0f}%)<br>
+                            • <b>Max Risk (Capped):</b> <b style="color:#f87171;">-${s_sel['total_risk_usd']:,.0f}</b> ({s_sel['total_risk_pct']:.2f}% of portfolio — funded by T-Bill yield)<br>
+                            • <b>Max Spread Value:</b> <b style="color:#34d399;">${s_sel['total_max_value_usd']:,.0f}</b> (<b>+${s_sel['total_net_profit_usd']:,.0f}</b> net profit · <b>{sp_sel['payout_mult']:.2f}×</b> return)<br>
+                            • <b>Breakeven @ Exp:</b> <b>${sp_sel['breakeven']:.2f}</b> &nbsp;|&nbsp; <b>Handoff Note:</b> {sp_sel['baton_note']}<br>
+                            <hr style="border-color:rgba(148,163,184,0.2); margin:0.45rem 0;">
+                            <b>Lock 1 (Sigma):</b> {s_sel['lock1_label']}<br>
+                            <b>Lock 2 (News vs Px):</b> {s_sel['lock2_label']}<br>
+                            <b>Lock 3 (3×–5× Payoff):</b> {s_sel['lock3_label']}<br>
+                            <b>Action / Trigger:</b> {s_sel['trigger_needed']}
+                        </div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+            st.markdown("##### 📋 Complete Ranked Triple-Lock Option Scanner")
+            opt_df = pd.DataFrame([
+                {
+                    "Status": s["status_badge"],
+                    "Option ETF": s["opt_tkr"],
+                    "Macro Sleeve": s["short"],
+                    "Spot $": s["spot"],
+                    "40W Baton $": s["ma40_etf"],
+                    "75-DTE Spread Ticket": s["spread"]["ticket_str"],
+                    "Est Debit": s["spread"]["debit"],
+                    "Qty": s["contracts"],
+                    "Max Risk $": s["total_risk_usd"],
+                    "Max Value $": s["total_max_value_usd"],
+                    "Locked Mult": f"{s['spread']['payout_mult']:.2f}×",
+                    "Lock 1 (Sigma Stretch)": s["lock1_label"],
+                    "Lock 2 (News vs Price)": s["lock2_label"],
+                    "Exact Trigger / Action": s["trigger_needed"],
+                }
+                for s in all_setups
+            ])
+            st.dataframe(
+                opt_df,
+                width="stretch",
+                hide_index=True,
+                column_config={
+                    "Spot $": st.column_config.NumberColumn(format="$%.2f"),
+                    "40W Baton $": st.column_config.NumberColumn(format="$%.2f"),
+                    "Est Debit": st.column_config.NumberColumn(format="$%.2f"),
+                    "Max Risk $": st.column_config.NumberColumn(format="$%,.0f"),
+                    "Max Value $": st.column_config.NumberColumn(format="$%,.0f"),
+                },
+            )
+
+    # ==================== TAB 4: SOROS CYCLE MAP & ASSET INSPECTOR ====================
+    with tabs[3]:
         st.markdown("#### Live 14-Asset Placement on the Sorosian Boom-Bust Reflexivity Curve")
         # Smooth archetypal Soros curve
         curve_x = [2, 11, 23, 31, 35, 41, 48, 56, 61, 67, 73, 79, 85, 91, 97]
@@ -794,8 +1009,8 @@ def render_dashboard_body():
         st.plotly_chart(fig_insp, width="stretch")
         st.info(f"**Live {a_meta['short']} Summary:** {a_meta['summary']}")
 
-    # ==================== TAB 4: LAYER 2 REFLEXIVITY & ON-CHAIN PLUMBING ====================
-    with tabs[3]:
+    # ==================== TAB 5: LAYER 2 REFLEXIVITY & ON-CHAIN PLUMBING ====================
+    with tabs[4]:
         st.markdown("#### Real-Time Layer 2 Macro Plumbing & Bitcoin On-Chain Cost-Basis Engine")
         m_sub = data["macro_df"].dropna(subset=["ust10y"]).tail(522)  # Trailing 10 years weekly
 
@@ -854,8 +1069,8 @@ def render_dashboard_body():
             hide_index=True,
         )
 
-    # ==================== TAB 5: 64-YR WALK-FORWARD BACKTEST LAB ====================
-    with tabs[4]:
+    # ==================== TAB 6: 64-YR WALK-FORWARD BACKTEST LAB ====================
+    with tabs[5]:
         st.markdown("#### Multi-Decade Walk-Forward Portfolio Backtest (Monday Execution + Friction + T-Bill Cash Sweep)")
         h_choice = st.radio(
             "Select Test Window",
@@ -968,8 +1183,8 @@ def render_dashboard_body():
                 })
         st.dataframe(pd.DataFrame(indiv_rows), width="stretch", hide_index=True)
 
-    # ==================== TAB 6: FIRST-PRINCIPLES RED-TEAM AUDIT ====================
-    with tabs[5]:
+    # ==================== TAB 7: FIRST-PRINCIPLES RED-TEAM AUDIT ====================
+    with tabs[6]:
         st.markdown("#### 🛡️ First-Principles Anti-Hindsight & Reflexivity Red-Team Audit")
         c_r1, c_r2 = st.columns(2)
         with c_r1:

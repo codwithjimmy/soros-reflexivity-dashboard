@@ -27,6 +27,7 @@ import requests
 
 from soros_engine import run_full_soros_pipeline
 from soros_news_layer3 import fetch_layer3_soros_intelligence
+from soros_option_scanner import scan_triple_lock_options
 
 BASE_DIR = Path(__file__).resolve().parent
 MEMO_DIR = BASE_DIR / "data_memos"
@@ -188,6 +189,7 @@ def _build_soros_prompt(
     rss_headlines: list[dict],
     dod_diffs: list[str],
     prior_memo: dict | None,
+    opt_scan: dict | None = None,
 ) -> tuple[str, str]:
     as_of = macro["as_of"]
     try:
@@ -205,7 +207,7 @@ def _build_soros_prompt(
         "2. Ground every claim in the exact live numbers, stages, z-scores, cross-market plumbing monitors (BIZD, WTI vs XLE, MSTR vs BTC, CoinMetrics MVRV), and breaking news headlines provided (plus live Google Search if enabled for today's macro catalysts).\n"
         "3. Explicitly state whether TODAY is Friday (official weekly Layer 1 40W/10W gate lock) or Mon–Thu (intra-week tape where weekly gates wait for Friday 4:00 PM ET confirmation).\n"
         "4. Audit your prior memo's thesis against today's tape (Sorosian fallibility: admit immediately if price vs. news falsifies or strengthens yesterday's view).\n"
-        "5. Output ONLY valid Markdown following the exact 5-part structure requested. Start Line 1 with 'HEADLINE: <crisp 8-14 word macro title>' and Line 2 with 'VERDICT: <one of: AGREE — DEFENSIVE FORTRESS | AGREE WITH TACTICAL CAUTION | INFLECTION WATCH | OVERRIDE WARNING>' followed by a blank line and the 4 Markdown sections."
+        "5. Output ONLY valid Markdown following the exact format requested. Start Line 1 with 'HEADLINE: <crisp 8-14 word macro title>' and Line 2 with 'VERDICT: <one of: AGREE — DEFENSIVE FORTRESS | AGREE WITH TACTICAL CAUTION | INFLECTION WATCH | OVERRIDE WARNING>' followed by a blank line and the 5 Markdown sections."
     )
 
     asset_lines = []
@@ -253,6 +255,22 @@ def _build_soros_prompt(
     ]
     rss_lines = [f"- [{r['source']}] {r['title']}" for r in rss_headlines[:15]]
 
+    opt_lines = []
+    if opt_scan and opt_scan.get("setups"):
+        opt_lines.append(
+            f"T-Bill Interest Convexity Budget ($100k Ref): ${opt_scan['annual_tbill_yield_usd']:,.0f}/yr "
+            f"| Max Risk Per Trade: ${opt_scan['per_trade_risk_cap_usd']:,.0f} (0.50%) "
+            f"| 3/3 Active: {opt_scan['actionable_count']} | 2/3 Stalking: {opt_scan['stalking_count']}"
+        )
+        for s in opt_scan["setups"][:6]:
+            sp = s["spread"]
+            opt_lines.append(
+                f"- {s['opt_tkr']} ({s['short']}) [{s['status_badge']}]: Spot ${s['spot']:.2f} vs 40W ${s['ma40_etf']:.2f} | "
+                f"{sp['ticket_str']} @ Est Debit ${sp['debit']:.2f} -> {sp['payout_mult']:.1f}x Max Gain "
+                f"(Risk ${s['total_risk_usd']:,.0f} -> MaxVal ${s['total_max_value_usd']:,.0f}) | "
+                f"Lock1: {s['lock1_label']} | Lock2: {s['lock2_label']} | Trigger: {s['trigger_needed']}"
+            )
+
     prior_section = "None (this is the inaugural saved memo)."
     if prior_memo:
         prior_section = (
@@ -291,8 +309,11 @@ def _build_soros_prompt(
 7. BROAD MACRO, CENTRAL BANK & GEOPOLITICAL RSS WIRES:
 {chr(10).join(rss_lines) if rss_lines else '- No RSS headlines fetched.'}
 
+8. TRIPLE-LOCK OPTION SPREAD SCANNER (FUNDED BY T-BILL INTEREST, BATON HANDOFF TO 40W MA):
+{chr(10).join(opt_lines) if opt_lines else '- No option scan available.'}
+
 ---
-Write today's concise, high-signal George Soros Post-Close Briefing (~450–650 words) using this exact format:
+Write today's concise, high-signal George Soros Post-Close Briefing (~500–750 words) using this exact format:
 HEADLINE: <8-14 word institutional title>
 VERDICT: <AGREE — DEFENSIVE FORTRESS | AGREE WITH TACTICAL CAUTION | INFLECTION WATCH | OVERRIDE WARNING>
 
@@ -307,6 +328,9 @@ VERDICT: <AGREE — DEFENSIVE FORTRESS | AGREE WITH TACTICAL CAUTION | INFLECTIO
 
 ### 4. Asymmetric Watchlist & Next Stage 1 / 4 Triggers
 (Highlight the top 2–3 Bullish Surviving Tests or Stage 8 washout setups and their exact 40W weekly close reclaim levels.)
+
+### 5. Triple-Lock Option Setup Alerts (T-Bill Yield Convexity Sleeve)
+(Review today's 3/3 Active and top 2/3 Stalking 75-DTE Call/Put Debit Spreads from Section 8—explaining which exact strikes, 3x–5x locked-in multiples, and Lock 2 surviving/failed-news triggers merit risking 0.50% T-Bill yield right now vs. waiting patiently for the knife to settle.)
 """
     return system_instruction, user_prompt
 
@@ -405,6 +429,7 @@ def _deterministic_soros_fallback(
     live_assets: list[dict],
     l3: dict,
     dod_diffs: list[str],
+    opt_scan: dict | None = None,
 ) -> tuple[str, str, str]:
     """Deterministic Soros memo used when GEMINI_API_KEY is not yet configured."""
     active = [a for a in live_assets if a["target_wt_pct"] > 0]
@@ -455,7 +480,16 @@ I agree with holding **`{cash_pct:.2f}%` in 3M US T-Bills** alongside **`{risk_p
 ### 4. Asymmetric Watchlist & Next Stage 1 / 4 Triggers
 {f"- **Bullish Surviving Tests (Price Holding Up Through Negative News)**: {', '.join(surviving)}." if surviving else ""}
 {watch_bullets}
+
+### 5. Triple-Lock Option Setup Alerts (T-Bill Yield Convexity Sleeve)
 """
+    if opt_scan and opt_scan.get("setups"):
+        opt_bullets = "\n".join(
+            f"- **{s['opt_tkr']} (`{s['status_badge']}`)**: `{s['spread']['ticket_str']}` @ Est. `${s['spread']['debit']:.2f}` "
+            f"(`{s['spread']['payout_mult']:.1f}×` max gain; Risk `${s['total_risk_usd']:,.0f}` -> `${s['total_max_value_usd']:,.0f}`). {s['trigger_needed']}"
+            for s in opt_scan["setups"][:3]
+        )
+        body = body.rstrip() + "\n" + opt_bullets + "\n"
     return headline, verdict, body.strip()
 
 
@@ -463,6 +497,7 @@ def generate_and_save_daily_soros_memo(
     require_llm: bool = False,
     preloaded_pipeline: dict | None = None,
     preloaded_l3: dict | None = None,
+    preloaded_options: dict | None = None,
 ) -> dict:
     """Generate today's George Soros CIO Memo and persist to data_memos/."""
     data = preloaded_pipeline or run_full_soros_pipeline(
@@ -474,6 +509,7 @@ def generate_and_save_daily_soros_memo(
     risk_pct = data["active_risk_pct"]
 
     l3 = preloaded_l3 or fetch_layer3_soros_intelligence(live_assets, macro)
+    opt_scan = preloaded_options or scan_triple_lock_options(live_assets, macro, l3, 100_000.0, cash_pct)
     rss_headlines = fetch_macro_rss_headlines()
     prior_memo = load_latest_memo()
     dod_diffs = compute_day_over_day_diff(live_assets, macro, cash_pct, prior_memo)
@@ -484,13 +520,13 @@ def generate_and_save_daily_soros_memo(
     grounding_sources: list[dict] = []
     if gemini_key and _network_available():
         sys_inst, usr_prompt = _build_soros_prompt(
-            macro, cash_pct, risk_pct, live_assets, l3, rss_headlines, dod_diffs, prior_memo
+            macro, cash_pct, risk_pct, live_assets, l3, rss_headlines, dod_diffs, prior_memo, opt_scan
         )
         raw_text, model_used, grounding_sources = _call_gemini_soros(sys_inst, usr_prompt, gemini_key)
         headline, verdict, body_raw = _parse_memo_header(raw_text, cash_pct)
     elif openai_key and _network_available():
         sys_inst, usr_prompt = _build_soros_prompt(
-            macro, cash_pct, risk_pct, live_assets, l3, rss_headlines, dod_diffs, prior_memo
+            macro, cash_pct, risk_pct, live_assets, l3, rss_headlines, dod_diffs, prior_memo, opt_scan
         )
         raw_text, model_used, grounding_sources = _call_openai_fallback(sys_inst, usr_prompt, openai_key)
         headline, verdict, body_raw = _parse_memo_header(raw_text, cash_pct)
@@ -501,7 +537,7 @@ def generate_and_save_daily_soros_memo(
                 "and Streamlit Cloud Secrets to run scheduled LLM Soros memos."
             )
         headline, verdict, body_raw = _deterministic_soros_fallback(
-            macro, cash_pct, risk_pct, live_assets, l3, dod_diffs
+            macro, cash_pct, risk_pct, live_assets, l3, dod_diffs, opt_scan
         )
         model_used = "Deterministic Soros Rule Engine (Add GEMINI_API_KEY for LLM + Search Grounding)"
 
