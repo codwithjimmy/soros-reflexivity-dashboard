@@ -1,0 +1,167 @@
+{
+  "generated_at_utc": "2026-12-04 21:33 UTC",
+  "market_date": "2026-12-04",
+  "model_used": "Deterministic Soros Rule Engine (Add GEMINI_API_KEY for LLM + Search Grounding)",
+  "headline": "95.6% T-Bill Fortress Holds as Only 1/14 Global Sleeves Hold Above 40W Gates",
+  "stance_verdict": "AGREE WITH TACTICAL CAUTION",
+  "memo_raw": "### 1. Tape Audit & Fallibility Check (2026-12-04 Close)\n- Initial baseline snapshot recorded (no prior memo on file yet).\n- Breadth remains narrow (`1 of 14` macro sleeves above their 40W anchors), confirming a synchronized cross-asset de-grossing rather than an isolated sector dip.\n\n### 2. Reflexive Macro Loops & Off-Chart Plumbing\n- **Rates & Dollar Chokehold**: With the 10Y Treasury yield at `5.02%` (52W easing z = `-1.35\u03c3`) and `DXY` at `104.94`, `TLT` (`$80.51` vs `$83.52` 40W MA) cannot act as a safe-haven offset\u2014making zero-duration `4.22%` 3M T-Bills (`SGOV`) strictly superior to long bonds.\n- **Shadow Plumbing Check**: Private credit (`BIZD` `$12.27`) sits `-0.52%` vs its 50D `IEF` ratio (`\u26a0\ufe0f Widening / Stress (Private Credit Cracking)`). Physical WTI crude (`$83.06`, 20D `-8.2%`) vs `XLE` (20D `+2.1%`) \u2014 `\ud83d\udea8 Bearish Divergence (Crude Sliding While XLE Lags)`.\n- **Bitcoin On-Chain Capitulation**: `BTC` (`$47,984`) trades below its Network Realized Price (`$52,415`, live `MVRV` `0.92\u00d7`, 4Y z = `-2.26\u03c3`), signaling deep `Stage 8` holder capitulation while its weekly trend gate remains `0%`.\n\n### 3. My Verdict on Today's 95.6% Cash / 4.4% Risk Allocation\nI agree with holding **`95.60%` in 3M US T-Bills** alongside **`4.40%` active exposure (`Energy (XLE 4.40%)`)**. Survival during tightening feedback loops creates the unencumbered dry powder needed to size `1.2\u00d7\u20131.45\u00d7` into the next genuine `Stage 1` recovery. Keep any late-stage `Stage 6` commodity exposure on a tight leash if physical spot fails to confirm equity resilience.\n\n### 4. Asymmetric Watchlist & Next Stage 1 / 4 Triggers\n- **Bullish Surviving Tests (Price Holding Up Through Negative News)**: China/HK, Gold.\n- **S&P 500 (`SPY / VOO`)**: Live `7,297 pts` vs `7,366 pts` 40W trigger (`-0.58%` away \u00b7 6 \u00b7 Twilight).\n- **10Y UST (`IEF`)**: Live `$90.88` vs `$93.09` 40W trigger (`-1.06%` away \u00b7 6 \u00b7 Twilight).\n- **JPY (`FXY (Long Yen)`)**: Live `$57.06` vs `$57.69` 40W trigger (`-1.09%` away \u00b7 7 \u00b7 Cross.).",
+  "memo_markdown": "### 1. Tape Audit & Fallibility Check (2026-12-04 Close)\n- Initial baseline snapshot recorded (no prior memo on file yet).\n- Breadth remains narrow (`1 of 14` macro sleeves above their 40W anchors), confirming a synchronized cross-asset de-grossing rather than an isolated sector dip.\n\n### 2. Reflexive Macro Loops & Off-Chart Plumbing\n- **Rates & Dollar Chokehold**: With the 10Y Treasury yield at `5.02%` (52W easing z = `-1.35\u03c3`) and `DXY` at `104.94`, `TLT` (`$80.51` vs `$83.52` 40W MA) cannot act as a safe-haven offset\u2014making zero-duration `4.22%` 3M T-Bills (`SGOV`) strictly superior to long bonds.\n- **Shadow Plumbing Check**: Private credit (`BIZD` `$12.27`) sits `-0.52%` vs its 50D `IEF` ratio (`\u26a0\ufe0f Widening / Stress (Private Credit Cracking)`). Physical WTI crude (`$83.06`, 20D `-8.2%`) vs `XLE` (20D `+2.1%`) \u2014 `\ud83d\udea8 Bearish Divergence (Crude Sliding While XLE Lags)`.\n- **Bitcoin On-Chain Capitulation**: `BTC` (`$47,984`) trades below its Network Realized Price (`$52,415`, live `MVRV` `0.92\u00d7`, 4Y z = `-2.26\u03c3`), signaling deep `Stage 8` holder capitulation while its weekly trend gate remains `0%`.\n\n### 3. My Verdict on Today's 95.6% Cash / 4.4% Risk Allocation\nI agree with holding **`95.60%` in 3M US T-Bills** alongside **`4.40%` active exposure (`Energy (XLE 4.40%)`)**. Survival during tightening feedback loops creates the unencumbered dry powder needed to size `1.2\u00d7\u20131.45\u00d7` into the next genuine `Stage 1` recovery. Keep any late-stage `Stage 6` commodity exposure on a tight leash if physical spot fails to confirm equity resilience.\n\n### 4. Asymmetric Watchlist & Next Stage 1 / 4 Triggers\n- **Bullish Surviving Tests (Price Holding Up Through Negative News)**: China/HK, Gold.\n- **S&P 500 (`SPY / VOO`)**: Live `7,297 pts` vs `7,366 pts` 40W trigger (`-0.58%` away \u00b7 6 \u00b7 Twilight).\n- **10Y UST (`IEF`)**: Live `$90.88` vs `$93.09` 40W trigger (`-1.06%` away \u00b7 6 \u00b7 Twilight).\n- **JPY (`FXY (Long Yen)`)**: Live `$57.06` vs `$57.69` 40W trigger (`-1.09%` away \u00b7 7 \u00b7 Cross.).",
+  "day_over_day_diffs": [
+    "Initial baseline snapshot recorded (no prior memo on file yet)."
+  ],
+  "grounding_sources": [],
+  "rss_count": 18,
+  "stockdata_active": true,
+  "cash_target_pct": 95.6,
+  "active_risk_pct": 4.4,
+  "macro_snapshot": {
+    "ust10y": 5.02,
+    "dxy": 104.94,
+    "vix": 21.67,
+    "move": 90.4,
+    "btc_mvrv": 0.92,
+    "breadth_bull_cnt": 1
+  },
+  "asset_snapshot": [
+    {
+      "key": "ENERGY",
+      "short": "Energy",
+      "etf": "XLE",
+      "fmt_price": "$62.91",
+      "stage_short": "6 \u00b7 Twilight",
+      "l1_gate": 1,
+      "l2_mult": 0.55,
+      "target_wt_pct": 4.4
+    },
+    {
+      "key": "NIKKEI",
+      "short": "Nikkei",
+      "etf": "EWJ / ^N225",
+      "fmt_price": "\u00a561,610",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.49,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "NASDAQ",
+      "short": "Nasdaq",
+      "etf": "QQQ",
+      "fmt_price": "$654.41",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.52,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "CHINA_HSI",
+      "short": "China/HK",
+      "etf": "FXI / ^HSI",
+      "fmt_price": "22,537 pts",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.77,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "COPPER",
+      "short": "Copper",
+      "etf": "CPER / HG=F",
+      "fmt_price": "$5.654",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.7,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "GOLD",
+      "short": "Gold",
+      "etf": "GLD / IAU",
+      "fmt_price": "$3,810",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.75,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "SEMIS",
+      "short": "Semis",
+      "etf": "SMH",
+      "fmt_price": "$440.79",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.79,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "SP500",
+      "short": "S&P 500",
+      "etf": "SPY / VOO",
+      "fmt_price": "7,297 pts",
+      "stage_short": "6 \u00b7 Twilight",
+      "l1_gate": 0,
+      "l2_mult": 0.5,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "UST10Y",
+      "short": "10Y UST",
+      "etf": "IEF",
+      "fmt_price": "$90.88",
+      "stage_short": "6 \u00b7 Twilight",
+      "l1_gate": 0,
+      "l2_mult": 0.73,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "RUT",
+      "short": "Small Cap",
+      "etf": "IWM",
+      "fmt_price": "$275.80",
+      "stage_short": "6 \u00b7 Twilight",
+      "l1_gate": 0,
+      "l2_mult": 0.5,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "HY_CREDIT",
+      "short": "HY Credit",
+      "etf": "HYG",
+      "fmt_price": "$76.35",
+      "stage_short": "6 \u00b7 Twilight",
+      "l1_gate": 0,
+      "l2_mult": 0.85,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "JPY_USD",
+      "short": "JPY",
+      "etf": "FXY (Long Yen)",
+      "fmt_price": "$57.06",
+      "stage_short": "7 \u00b7 Cross.",
+      "l1_gate": 0,
+      "l2_mult": 1.25,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "TLT",
+      "short": "TLT",
+      "etf": "TLT",
+      "fmt_price": "$80.51",
+      "stage_short": "7 \u00b7 Cross.",
+      "l1_gate": 0,
+      "l2_mult": 0.76,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "BTC",
+      "short": "BTC",
+      "etf": "IBIT / BTC-USD",
+      "fmt_price": "$47,984",
+      "stage_short": "8 \u00b7 Bust",
+      "l1_gate": 0,
+      "l2_mult": 0.85,
+      "target_wt_pct": 0.0
+    }
+  ]
+}
