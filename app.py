@@ -16,6 +16,12 @@ from soros_engine import (
     run_full_soros_pipeline,
 )
 from soros_news_layer3 import fetch_layer3_soros_intelligence
+from daily_soros_cio import (
+    generate_and_save_daily_soros_memo,
+    get_secret,
+    load_latest_memo,
+    load_memo_history,
+)
 
 st.set_page_config(
     page_title="Soros Reflexivity Cycle & L2 Macro Allocator",
@@ -221,9 +227,27 @@ def render_dashboard_body():
     if alerts:
         st.info(" **Intra-Week Tape Preview (Unconfirmed until Friday 4pm ET Close):**  " + "  |  ".join(alerts))
 
+    # Load latest Daily George Soros Post-Close Memo (auto-updated Weekdays 1:15 PM PT via GitHub Actions)
+    memo_history = load_memo_history()
+    latest_memo = st.session_state.get("live_soros_memo") or load_latest_memo()
+    if latest_memo:
+        verdict_txt = latest_memo.get("stance_verdict", "CIO BRIEFING")
+        v_col = "#34d399" if "FORTRESS" in verdict_txt else ("#f59e0b" if "CAUTION" in verdict_txt or "WATCH" in verdict_txt else "#f87171")
+        with st.expander(
+            f"🎩 George Soros Daily Post-Close CIO Memo ({latest_memo.get('market_date', macro['as_of'])}) — "
+            f"[{verdict_txt}] {latest_memo.get('headline', '')}",
+            expanded=False,
+        ):
+            st.caption(
+                f"Auto-published Weekdays at **1:15 PM PT (4:15 PM ET Post-Close)** · "
+                f"Generated: `{latest_memo.get('generated_at_utc', 'N/A')}` · Brain: `{latest_memo.get('model_used', 'N/A')}` "
+                f"(Full archive & on-demand refresh in **Tab 2: 🎩 Soros Daily Memo & Live News**)"
+            )
+            st.markdown(latest_memo.get("memo_markdown", latest_memo.get("memo_raw", "")))
+
     tabs = st.tabs([
         "🎯 Live Portfolio & 14-Asset Readouts",
-        "📰 Layer 3: Live News & Soros Divergence",
+        "🎩 Soros Daily Memo & Live News",
         "🔄 Soros Cycle Map & Asset Inspector",
         "🧠 Layer 2 Reflexivity & On-Chain Plumbing",
         "📈 64-Yr Walk-Forward Backtest Lab",
@@ -415,9 +439,89 @@ def render_dashboard_body():
                     unsafe_allow_html=True,
                 )
 
-    # ==================== TAB 2: LAYER 3 LIVE NEWS & SOROS DIVERGENCE ====================
+    # ==================== TAB 2: SOROS DAILY MEMO & LAYER 3 LIVE NEWS ====================
     with tabs[1]:
-        st.markdown("#### 📰 Layer 3 · Soros Live CIO Briefing, Shadow-Credit Plumbing & News-vs.-Price Divergence")
+        st.markdown("#### 🎩 Daily George Soros Post-Close CIO Memo (Weekdays 1:15 PM PT / 4:15 PM ET)")
+        st.caption(
+            "Automatically generated every weekday right after the US market close via **24/7 GitHub Actions + Gemini Search Grounding**, "
+            "auditing all 14 sleeves, shadow-credit plumbing (`BIZD`, `WTI vs XLE`, `MSTR vs BTC`), live news wires, and yesterday's thesis."
+        )
+
+        m_col_sel, m_col_btn = st.columns([2.6, 1.0])
+        # Merge session-refreshed memo into history list if present
+        display_history = list(memo_history)
+        if st.session_state.get("live_soros_memo"):
+            live_m = st.session_state["live_soros_memo"]
+            display_history = [live_m] + [h for h in display_history if h.get("market_date") != live_m.get("market_date")]
+
+        with m_col_sel:
+            if display_history:
+                selected_memo_idx = st.selectbox(
+                    "📚 60-Day Soros CIO Memo Journal",
+                    options=list(range(len(display_history))),
+                    format_func=lambda i: (
+                        f"{display_history[i].get('market_date', 'N/A')} · "
+                        f"[{display_history[i].get('stance_verdict', 'MEMO')}] "
+                        f"{display_history[i].get('headline', '')[:72]}"
+                    ),
+                    index=0,
+                    label_visibility="collapsed",
+                )
+                active_memo = display_history[selected_memo_idx]
+            else:
+                active_memo = None
+
+        with m_col_btn:
+            has_llm_key = bool(get_secret("GEMINI_API_KEY") or get_secret("GOOGLE_API_KEY") or get_secret("OPENAI_API_KEY"))
+            btn_help = (
+                "Calls Gemini API with Google Search grounding right now to write a fresh Soros memo on the live tape."
+                if has_llm_key
+                else "Add GEMINI_API_KEY in Streamlit Cloud Secrets (or GitHub Actions Secrets) to enable live LLM + Google Search synthesis."
+            )
+            if st.button("🎩 Refresh Soros Memo Now", width="stretch", help=btn_help):
+                with st.spinner("George Soros is reading the 14-asset tape, shadow credit, RSS wires & live search..."):
+                    fresh_m = generate_and_save_daily_soros_memo(
+                        require_llm=False, preloaded_pipeline=data, preloaded_l3=l3
+                    )
+                    st.session_state["live_soros_memo"] = fresh_m
+                    st.rerun()
+
+        if active_memo:
+            v_txt = active_memo.get("stance_verdict", "CIO BRIEFING")
+            v_bg = "#34d399" if "FORTRESS" in v_txt else ("#f59e0b" if "CAUTION" in v_txt or "WATCH" in v_txt else "#f87171")
+            st.markdown(
+                f"""
+                <div class="soros-banner" style="border-left-color:{v_bg}; margin-top:0.35rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <div>
+                            <span class="pill" style="background:{v_bg}25; color:{v_bg}; border:1px solid {v_bg}55;">{v_txt}</span>
+                            <span style="font-size:0.8rem; color:#94a3b8;">
+                                Market Close: <b>{active_memo.get('market_date', 'N/A')}</b> &nbsp;·&nbsp;
+                                Published: <code>{active_memo.get('generated_at_utc', 'N/A')}</code> &nbsp;·&nbsp;
+                                Engine: <code>{active_memo.get('model_used', 'N/A')}</code>
+                            </span>
+                        </div>
+                    </div>
+                    <div style="font-size:1.14rem; font-weight:700; color:#f8fafc; margin-top:0.45rem;">
+                        “{active_memo.get('headline', '')}”
+                    </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            with st.container(border=True):
+                dod_list = active_memo.get("day_over_day_diffs", [])
+                if dod_list:
+                    st.caption("**🔄 Day-over-Day Regime Deltas:**  " + "  ·  ".join(dod_list[:3]))
+                st.markdown(active_memo.get("memo_markdown", active_memo.get("memo_raw", "")))
+                g_sources = active_memo.get("grounding_sources", [])
+                if g_sources:
+                    links_md = " · ".join(f"[{s.get('title', 'Source')[:40]}]({s['url']})" for s in g_sources if s.get("url"))
+                    if links_md:
+                        st.caption(f"**🌐 Grounded Web Sources Read by Soros:** {links_md}")
+
+        st.divider()
+        st.markdown("#### 📰 Layer 3 · Shadow-Credit Plumbing & News-vs.-Price Divergence")
         st.caption(
             "Powered by **StockData.org Entity-Sentiment API** + **Yahoo Finance Live Wire** (cached every 4h to preserve API quota; "
             "kept strictly separate from 64-year backtested Layer 1+2 weights to prevent short-history bias)."
@@ -448,9 +552,9 @@ def render_dashboard_body():
             delta_color="inverse" if mw_p.get("broken") else "normal",
         )
 
-        st.markdown("##### 🧠 Live Auto-Generated Soros Reflexive Briefing")
-        for b_line in l3.get("cio_briefing", []):
-            st.markdown(f"- {b_line}")
+        with st.expander("📋 Quick Quantitative Layer 3 Bullet Summary", expanded=False):
+            for b_line in l3.get("cio_briefing", []):
+                st.markdown(f"- {b_line}")
 
         if asset_news:
             c_scat, c_tbl = st.columns([1.25, 1.35])

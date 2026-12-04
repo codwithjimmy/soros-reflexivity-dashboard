@@ -20,9 +20,16 @@ Dynamic, self-updating **Streamlit** macro dashboard and multi-decade backtest e
 - Ships with 98 years of stitched total-return + spot history (`data_long/`, `data_layer2/`) for `<0.5s` cold starts, and self-bootstraps 1928–Present online when run in clean cloud environments.
 - Every 30 minutes (`@st.cache_data(ttl=1800)`) or on clicking **⚡ Sync Live Market Data Now**, `live_data_loader.py` delta-fetches live daily bars from **Yahoo Finance** (`yfinance`) and **CoinMetrics Community v4 REST API** (`community-api.coinmetrics.io`), while `soros_news_layer3.py` refreshes live headlines and entity sentiment (`ttl=14400`).
 
+## Automated Daily George Soros Post-Close CIO Memo (Weekdays 1:15 PM PT / 4:15 PM ET)
+- `.github/workflows/daily_soros_memo.yml` runs automatically every weekday at **1:15 PM `America/Los_Angeles`** (`4:15 PM ET`, right after the US market close, handling PST/PDT automatically) and can also be triggered anytime via **Actions → Run workflow** or **🎩 Refresh Soros Memo Now** inside the app.
+- `daily_soros_cio.py` synthesizes all 14 sleeves, Layer 3 entity sentiment, cross-market shadow plumbing (`BIZD/IEF`, `WTI vs XLE`, `MSTR/BTC`), macro RSS wires (Fed, CNBC, MarketWatch), and day-over-day diffs vs. yesterday's memo using **Gemini API + Google Search Grounding**, committing `data_memos/latest_memo.json` and `data_memos/memo_history.json` so https://soros-reflexivity.streamlit.app/ updates automatically.
+- **Required GitHub Actions & Streamlit Cloud Secrets**:
+  - `GEMINI_API_KEY` — Google AI Studio API key (`https://aistudio.google.com/apikey`)
+  - `STOCKDATA_API_KEY` — StockData.org entity-sentiment key
+
 ## Run Locally
 ```bash
 pip install -r requirements.txt
-# Optional: add STOCKDATA_API_KEY = "..." to .streamlit/secrets.toml (gitignored)
+# Optional: add STOCKDATA_API_KEY and GEMINI_API_KEY to .streamlit/secrets.toml (gitignored)
 streamlit run app.py
 ```
