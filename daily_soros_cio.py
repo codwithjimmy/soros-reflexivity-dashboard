@@ -270,7 +270,7 @@ def _build_soros_prompt(
 - US Dollar Index (DXY): {macro['dxy']:.2f} (52W liquidity z = {macro['dxy_z']:+.2f}σ)
 - High-Yield Credit Spread Proxy (HYG/IEF): 52W z = {macro['credit_z']:+.2f}σ
 - Volatility & Margin De-Grossing: VIX = {macro['vix']:.2f} (z = {macro['vix_z']:+.2f}σ) | MOVE Bond Vol = {macro['move']:.1f} (z = {macro['move_z']:+.2f}σ)
-- Aggregate Risk FCI Impulse: {macro['fci_risk']:+.1f} / 100 | Safe-Haven Duration Impulse: {macro['fci_duration']:+.1f} / 100
+- Aggregate Risk FCI Impulse: {macro['fci_risk']:+.1f} / 100 | 10Y-3M Yield Curve Slope: {macro['yc_10y_3m']:+.2f}% | Credit State: {macro['credit_state']}
 - Bitcoin On-Chain (CoinMetrics v4 as of {macro['cm_as_of']}): Live MVRV = {macro['btc_mvrv']:.2f}x | Network Realized Price = ${macro['btc_realized_px']:,.0f} | 4Y Rolling MVRV z = {macro['btc_mvrv_z4y']:+.2f}σ
 
 2. DAY-OVER-DAY DELTAS VS. PRIOR MEMO:
@@ -321,7 +321,7 @@ def _call_gemini_soros(system_instruction: str, user_prompt: str, api_key: str) 
                 "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
                 "generationConfig": {
                     "temperature": 0.35,
-                    "maxOutputTokens": 2048,
+                    "maxOutputTokens": 8192,
                 },
             }
             if use_search_tool:
