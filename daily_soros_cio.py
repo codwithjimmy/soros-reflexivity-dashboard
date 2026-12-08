@@ -258,16 +258,23 @@ def _build_soros_prompt(
     opt_lines = []
     if opt_scan and opt_scan.get("setups"):
         opt_lines.append(
+            f"Engine: {opt_scan.get('engine_version', 'V2 Anti-Hindsight')} | "
             f"T-Bill Interest Convexity Budget ($100k Ref): ${opt_scan['annual_tbill_yield_usd']:,.0f}/yr "
             f"| Max Risk Per Trade: ${opt_scan['per_trade_risk_cap_usd']:,.0f} (0.50%) "
-            f"| 3/3 Active: {opt_scan['actionable_count']} | 2/3 Stalking: {opt_scan['stalking_count']}"
+            f"| 3/3 Active: {opt_scan['actionable_count']} | 2/3 Stalking/Coiled: {opt_scan['stalking_count']}"
+        )
+        opt_lines.append(
+            "Anti-Hindsight Rule: 100% Defined-Risk 75-DTE ATM-Anchored Bull Call Debit Spreads (~2.0x–3.2x max gain) "
+            "on 10 Growth/Real-Commodity/Crypto sleeves ONLY (Bonds/FX & Top-Picking Bear Puts excluded per 1928-2026 OOS audit)."
         )
         for s in opt_scan["setups"][:6]:
             sp = s["spread"]
             opt_lines.append(
-                f"- {s['opt_tkr']} ({s['short']}) [{s['status_badge']}]: Spot ${s['spot']:.2f} vs 40W ${s['ma40_etf']:.2f} | "
-                f"{sp['ticket_str']} @ Est Debit ${sp['debit']:.2f} -> {sp['payout_mult']:.1f}x Max Gain "
+                f"- {s['opt_tkr']} ({s['short']}) [{s['status_badge']} · {s.get('playbook', 'Playbook A')}]: "
+                f"Spot ${s['spot']:.2f} vs 40W ${s['ma40_etf']:.2f} | "
+                f"{sp['ticket_str']} @ Est Debit ${sp['debit']:.2f} -> {sp['payout_mult']:.2f}x Max Gain "
                 f"(Risk ${s['total_risk_usd']:,.0f} -> MaxVal ${s['total_max_value_usd']:,.0f}) | "
+                f"Stop: {s.get('stop_rule_str', 'N/A')} | "
                 f"Lock1: {s['lock1_label']} | Lock2: {s['lock2_label']} | Trigger: {s['trigger_needed']}"
             )
 
@@ -309,7 +316,7 @@ def _build_soros_prompt(
 7. BROAD MACRO, CENTRAL BANK & GEOPOLITICAL RSS WIRES:
 {chr(10).join(rss_lines) if rss_lines else '- No RSS headlines fetched.'}
 
-8. TRIPLE-LOCK OPTION SPREAD SCANNER (FUNDED BY T-BILL INTEREST, BATON HANDOFF TO 40W MA):
+8. V2 ANTI-HINDSIGHT TRIPLE-LOCK OPTION SPREAD SCANNER (ATM-ANCHORED 75-DTE CALL SPREADS + VIRGIN SUPPORT + 2D VOL STOP):
 {chr(10).join(opt_lines) if opt_lines else '- No option scan available.'}
 
 ---
@@ -329,8 +336,8 @@ VERDICT: <AGREE — DEFENSIVE FORTRESS | AGREE WITH TACTICAL CAUTION | INFLECTIO
 ### 4. Asymmetric Watchlist & Next Stage 1 / 4 Triggers
 (Highlight the top 2–3 Bullish Surviving Tests or Stage 8 washout setups and their exact 40W weekly close reclaim levels.)
 
-### 5. Triple-Lock Option Setup Alerts (T-Bill Yield Convexity Sleeve)
-(Review today's 3/3 Active and top 2/3 Stalking 75-DTE Call/Put Debit Spreads from Section 8—explaining which exact strikes, 3x–5x locked-in multiples, and Lock 2 surviving/failed-news triggers merit risking 0.50% T-Bill yield right now vs. waiting patiently for the knife to settle.)
+### 5. Triple-Lock Option Setup Alerts (V2 Anti-Hindsight T-Bill Yield Sleeve)
+(Review today's 3/3 Active and top 2/3 Stalking/Coiled 75-DTE ATM-Anchored Bull Call Debit Spreads from Section 8 across Playbook A [Surviving Washout Bottoms] and Playbook B [Virgin Bull-Support Pullbacks]—highlighting exact ATM strikes, ~2x–3x payouts, 2-day vol-scaled invalidation stops, why Bonds/FX & top-picking puts are skipped in favor of Layer 1's 40W cash gate, and whether to execute T+1 or wait for the floor to hold.)
 """
     return system_instruction, user_prompt
 
@@ -481,12 +488,12 @@ I agree with holding **`{cash_pct:.2f}%` in 3M US T-Bills** alongside **`{risk_p
 {f"- **Bullish Surviving Tests (Price Holding Up Through Negative News)**: {', '.join(surviving)}." if surviving else ""}
 {watch_bullets}
 
-### 5. Triple-Lock Option Setup Alerts (T-Bill Yield Convexity Sleeve)
+### 5. Triple-Lock Option Setup Alerts (V2 Anti-Hindsight T-Bill Yield Sleeve)
 """
     if opt_scan and opt_scan.get("setups"):
         opt_bullets = "\n".join(
-            f"- **{s['opt_tkr']} (`{s['status_badge']}`)**: `{s['spread']['ticket_str']}` @ Est. `${s['spread']['debit']:.2f}` "
-            f"(`{s['spread']['payout_mult']:.1f}×` max gain; Risk `${s['total_risk_usd']:,.0f}` -> `${s['total_max_value_usd']:,.0f}`). {s['trigger_needed']}"
+            f"- **{s['opt_tkr']} (`{s['status_badge']}` · `{s.get('playbook', 'Playbook A')}`)**: `{s['spread']['ticket_str']}` @ Est. `${s['spread']['debit']:.2f}` "
+            f"(`{s['spread']['payout_mult']:.2f}×` max gain; Risk `${s['total_risk_usd']:,.0f}` -> `${s['total_max_value_usd']:,.0f}` | Stop `< ${s.get('stop_price', 0):.2f}`). {s['trigger_needed']}"
             for s in opt_scan["setups"][:3]
         )
         body = body.rstrip() + "\n" + opt_bullets + "\n"

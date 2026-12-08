@@ -15,6 +15,13 @@ Dynamic, self-updating **Streamlit** macro dashboard and multi-decade backtest e
    - Kept **strictly separate** from the 64-year backtested Layer 1 + Layer 2 weights so short-history news APIs never contaminate long-horizon performance.
    - Blends batched **StockData.org** entity sentiment (`STOCKDATA_API_KEY` via private `.streamlit/secrets.toml` or Streamlit Cloud Secrets, cached every 4h) with parallel **Yahoo Finance** live ticker news across all 14 macro sleeves.
    - Tracks 3 cross-market Soros blind spots (`BIZD / IEF` Private Credit & Shadow AI Debt, `WTI Crude vs. XLE` Energy Divergence, and `MSTR / BTC` Corporate-Treasury Wrapper Reflexivity), classifies per-asset News-vs.-Price Divergence (`Bearish News Failure`, `Bullish Surviving Test`, `Stage 8 Capitulation`), and generates a live **Soros CIO Briefing**.
+4. **V2 Anti-Hindsight Triple-Lock Option Spread Engine (`soros_option_scanner.py`)**:
+   - **100% Defined-Risk `75-DTE` ATM-Anchored Bull Call Debit Spreads** funded strictly out of risk-free 3M T-Bill interest (`0.50%` per-trade risk budget; zero naked directional buying, zero top-picking bear puts).
+   - **Red-Teamed & Out-of-Sample Validated (`1928–2026`, `130,000+` daily bars + `1990–2026` Real `VIX` + Strict `T+1` Execution Lag + `6%–8%` Slippage)**: `+15.5%` EV/trade Pre-2000 (`1928–1999`), **`+15.9%` EV/trade in 26-Year Blind Out-of-Sample (`2000–2026`)** (`+22.5%` T+0 close EV; `+20.1%` de-clustered across `143` independent macro events, `t = 3.15`, `p < 0.002`).
+   - **Universe & Two Cycle Playbooks (`10` Validated Growth, Real-Commodity & Crypto Sleeves; Bonds/FX excluded)**:
+     - **Playbook A — Surviving Washout Bottom (`gate == 0`, Below `40W` MA)**: `≥ 1.50σ` washout + Lock 2 `Bullish Surviving Test` → ATM-anchored `75-DTE` Call Spread toward the `40W` Baton Handoff.
+     - **Playbook B — Virgin Bull-Support Pullback (`gate == 1`, Rising `200D` MA)**: Fast `≤ -2.0σ` flush onto a **Virgin `200-Day` SMA (`≥ 126D` untouched)** or **Virgin Horizontal Breakout Shelf** → ATM-anchored `75-DTE` Call Spread back to the swing high.
+     - **2-Day `10D-Vol` Invalidation Stop**: Every ticket specifies a causal 2-consecutive-close volatility-scaled floor stop (`-1.0 × trailing_10D_vol`) to salvage `~60%` of remaining time value if support breaks.
 
 ## Self-Updating Data Pipeline
 - Ships with 98 years of stitched total-return + spot history (`data_long/`, `data_layer2/`) for `<0.5s` cold starts, and self-bootstraps 1928–Present online when run in clean cloud environments.

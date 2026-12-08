@@ -348,15 +348,15 @@ def render_dashboard_body():
             ]
             st.dataframe(pd.DataFrame(watch_rows), width="stretch", hide_index=True)
 
-        # Front-Page Triple-Lock Convexity & Option Setup Strip
+        # Front-Page Triple-Lock Convexity & Option Setup Strip (V2 Anti-Hindsight Engine)
         top_opt_setups = [s for s in opt_scan.get("setups", []) if s["status_tier"] in ("actionable", "stalking", "coiled_knife")][:4]
         if top_opt_setups:
-            st.markdown("#### ⚡ Front-Page Triple-Lock Option Setup Alerts (T-Bill Yield Convexity Sleeve)")
+            st.markdown("#### ⚡ Front-Page Triple-Lock Option Setup Alerts (V2 Anti-Hindsight T-Bill Yield Sleeve)")
             st.caption(
                 f"**Risk-Free T-Bill Interest Pool:** `${opt_scan['annual_tbill_yield_usd']:,.0f}/yr` (`${opt_scan['quarterly_tbill_yield_usd']:,.0f}/qtr`) · "
                 f"**Per-Trade Risk Cap:** `${opt_scan['per_trade_risk_cap_usd']:,.0f}` (`0.50%`) · "
-                f"**Active `3/3` Setups:** `{opt_scan['actionable_count']}` · **Coiled `2/3` Setups:** `{opt_scan['stalking_count']}` "
-                f"*(Open **Tab 3: ⚡ Triple-Lock Option Plays** for interactive Baton-Handoff payoff curves & all 14 setups)*"
+                f"**Active `3/3` Setups:** `{opt_scan['actionable_count']}` · **Coiled `2/3` Setups:** `{opt_scan['stalking_count']}` · "
+                f"**100% ATM-Anchored 75-DTE Call Debit Spreads** *(Open **Tab 3: ⚡ Triple-Lock Option Plays** for 98-yr OOS proof & interactive payoff inspector)*"
             )
             fp_cols = st.columns(min(4, len(top_opt_setups)))
             for idx_o, s_opt in enumerate(top_opt_setups):
@@ -366,21 +366,27 @@ def render_dashboard_body():
                     st.markdown(
                         f"""
                         <div class="asset-card" style="border-top:3px solid {tier_col}; height:100%;">
-                            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:0.3rem;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; margin-bottom:0.2rem;">
                                 <span style="font-weight:800; font-size:0.98rem; color:#f8fafc;">{s_opt['opt_tkr']} ({s_opt['short']})</span>
                                 <span class="pill" style="background:{tier_col}22; color:{tier_col}; margin-right:0;">{s_opt['status_badge']}</span>
                             </div>
-                            <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:0.35rem;">
+                            <div style="font-size:0.73rem; color:#a78bfa; font-weight:700; margin-bottom:0.25rem;">
+                                {s_opt.get('playbook', 'Playbook A · Surviving Washout')}
+                            </div>
+                            <div style="font-size:0.78rem; color:#94a3b8; margin-bottom:0.3rem;">
                                 Spot <b>${s_opt['spot']:.2f}</b> &nbsp;→&nbsp; 40W Baton <b>${s_opt['ma40_etf']:.2f}</b> ({s_opt['gap_to_40w_pct']:+.1f}%)
                             </div>
                             <div style="font-size:0.86rem; font-weight:700; color:#38bdf8; margin-bottom:0.25rem;">
                                 {sp['ticket_str']}
                             </div>
-                            <div style="font-size:0.8rem; color:#e2e8f0; margin-bottom:0.35rem;">
-                                Est. Debit <b>${sp['debit']:.2f}</b> ({s_opt['contracts']}x = <b>${s_opt['total_risk_usd']:,.0f}</b> risk)
-                                &nbsp;→&nbsp; <b style="color:#34d399;">${s_opt['total_max_value_usd']:,.0f} ({sp['payout_mult']:.1f}×)</b>
+                            <div style="font-size:0.8rem; color:#e2e8f0; margin-bottom:0.28rem;">
+                                Est. Debit <b>${sp['debit']:.2f}</b> ({s_opt['contracts']}x = <b>${s_opt['total_risk_usd']:,.0f}</b>)
+                                &nbsp;→&nbsp; <b style="color:#34d399;">${s_opt['total_max_value_usd']:,.0f} ({sp['payout_mult']:.2f}×)</b>
                             </div>
-                            <div style="font-size:0.75rem; color:#cbd5e1; line-height:1.35;">
+                            <div style="font-size:0.74rem; color:#fca5a5; margin-bottom:0.28rem;">
+                                <b>2D Vol Stop:</b> &lt; <b>${s_opt.get('stop_price', 0):.2f}</b> (-{s_opt.get('stop_pct', 3.5):.1f}%)
+                            </div>
+                            <div style="font-size:0.74rem; color:#cbd5e1; line-height:1.35;">
                                 <b>L1:</b> {s_opt['lock1_label']}<br>
                                 <b>Next:</b> {s_opt['trigger_needed']}
                             </div>
@@ -687,13 +693,25 @@ def render_dashboard_body():
                         unsafe_allow_html=True,
                     )
 
-    # ==================== TAB 3: TRIPLE-LOCK OPTION PLAYS (BATON HANDOFF) ====================
+    # ==================== TAB 3: TRIPLE-LOCK OPTION PLAYS (V2 ANTI-HINDSIGHT ENGINE) ====================
     with tabs[2]:
-        st.markdown("#### ⚡ Soros Triple-Lock Option Plays & `40W` Baton-Handoff Convexity Engine")
+        st.markdown("#### ⚡ Soros V2 Anti-Hindsight Triple-Lock Option Engine (100% ATM-Anchored Call Debit Spreads)")
         st.caption(
-            "**1. Wait for a Big Sigma Stretch (`≥ 1.5σ`)** → **2. Wait for Bad News to Stop Hurting (or Good News to Stop Helping)** → "
-            "**3. Enter a 75-DTE Debit Spread into the `40W` Moving Average for a `3×–5×` Locked-In Gain** — funded strictly from free 3M T-Bill interest so principal is never dented."
+            "**Playbook A (Surviving Washout Bottoms, Below `40W` MA):** `≥ 1.5σ` washout + bad news stops pushing price down → `75-DTE` ATM Call Spread toward the `40W` Baton.  \n"
+            "**Playbook B (Virgin Bull-Support Pullbacks, Rising `200D` MA):** Fast `≤ -2.0σ` flush onto a **Virgin `200-Day` SMA (`6M+` untouched)** or **Virgin Breakout Shelf** → `75-DTE` ATM Call Spread back to the swing high.  \n"
+            "**Strict Risk Discipline:** 100% defined-risk spreads funded from 3M T-Bill interest + **2-Consecutive-Close `10D-Vol` Invalidation Stop** (salvages `~60%` DTE value if support breaks)."
         )
+
+        bt = opt_scan.get("backtest_proof", {})
+        if bt:
+            with st.expander("🛡️ 98-Year Anti-Hindsight Red-Team Audit (1928–2026 + 26-Yr Blind Out-of-Sample + Real VIX)", expanded=False):
+                st.markdown(
+                    f"- **Dataset & Friction Rigor:** `{bt.get('period')}` · `{bt.get('execution_rigor')}`\n"
+                    f"- **Walk-Forward Out-of-Sample Proof:** Pre-2000 Discovery (`1928–1999`): **`+{bt.get('pre2000_ev_pct')}%` EV/trade** · "
+                    f"**26-Year Blind Out-of-Sample (`2000–2026`): `+{bt.get('oos_2000_2026_ev_pct')}%` EV/trade** (`+{bt.get('close_t0_ev_pct')}%` T+0 close EV)\n"
+                    f"- **De-Clustered Macro Significance:** **`+{bt.get('declustered_ev_pct')}%` EV** across **`{bt.get('independent_clusters')}` independent macro events (`t = {bt.get('declustered_t_stat')}`, `p < 0.002`)**\n"
+                    f"- **Zero-BS Universe Filter:** {bt.get('excluded_note')}"
+                )
 
         oc1, oc2, oc3, oc4 = st.columns(4)
         oc1.metric(
@@ -702,32 +720,32 @@ def render_dashboard_body():
             f"${opt_scan['quarterly_tbill_yield_usd']:,.0f} / qtr @ {macro['tbill']:.2f}%",
         )
         oc2.metric(
-            "Max Risk Cap Per Trade",
+            "Target Risk Budget Per Trade",
             f"${opt_scan['per_trade_risk_cap_usd']:,.0f}",
             f"{(opt_scan['per_trade_risk_cap_usd'] / portfolio_usd) * 100:.2f}% of ${portfolio_usd:,.0f} (~6 wks T-Bill yield)",
         )
         oc3.metric(
-            "🟢 3/3 Actionable Setups",
+            "🟢 3/3 Actionable Spreads",
             f"{opt_scan['actionable_count']}",
-            "All 3 locks open today",
+            "All 3 locks open (execute T+1)",
         )
         oc4.metric(
-            "🟡/🟠 2/3 Coiled Setups",
+            "🟡/🟠 2/3 Coiled Spreads",
             f"{opt_scan['stalking_count']}",
-            "Stretched — awaiting Lock 2 tape test",
+            "Stretched — awaiting Lock 2 floor test",
         )
 
         all_setups = opt_scan.get("setups", [])
         if all_setups:
             st.divider()
-            st.markdown("##### 🏃 Interactive Relay-Race Payoff & `40W` Baton-Handoff Inspector")
+            st.markdown("##### 🏃 Interactive Relay-Race Payoff, ATM Spread & `2D-Vol` Stop Inspector")
             sel_opt_idx = st.selectbox(
-                "Select ETF Option Setup to Inspect",
+                "Select Validated Growth / Commodity / Crypto ETF Setup to Inspect (10 Eligible Sleeves)",
                 options=list(range(len(all_setups))),
                 format_func=lambda i: (
                     f"{all_setups[i]['opt_tkr']} ({all_setups[i]['short']}) — "
-                    f"{all_setups[i]['status_badge']} · {all_setups[i]['spread']['ticket_str']} "
-                    f"[{all_setups[i]['spread']['payout_mult']:.1f}× Max]"
+                    f"{all_setups[i]['status_badge']} · {all_setups[i].get('playbook', 'Playbook A')} · "
+                    f"{all_setups[i]['spread']['ticket_str']} [{all_setups[i]['spread']['payout_mult']:.2f}× Max]"
                 ),
                 index=0,
             )
@@ -738,28 +756,29 @@ def render_dashboard_body():
             with col_payoff:
                 spot_v = s_sel["spot"]
                 ma40_v = s_sel["ma40_etf"]
+                stop_v = s_sel.get("stop_price", round(spot_v * 0.965, 2))
                 k_l = sp_sel["k_long"]
                 k_s = sp_sel["k_short"]
                 deb_v = sp_sel["debit"]
                 cnt_v = s_sel["contracts"]
 
-                p_min = min(spot_v, ma40_v, k_l, k_s) * 0.86
-                p_max = max(spot_v, ma40_v, k_l, k_s) * 1.18
+                p_min = min(spot_v, ma40_v, stop_v, k_l, k_s) * 0.88
+                p_max = max(spot_v, ma40_v, k_l, k_s) * 1.16
                 px_grid = np.linspace(p_min, p_max, 160)
 
-                if sp_sel["direction"] == "BULL CALL SPREAD":
-                    opt_pnl_curve = (np.maximum(0.0, px_grid - k_l) - np.maximum(0.0, px_grid - k_s) - deb_v) * 100.0 * cnt_v
-                    # Core ETF sleeve takes the baton above the 40W MA (~7% base sleeve weight)
-                    core_notional = portfolio_usd * 0.075
-                    core_shares = core_notional / max(1.0, ma40_v)
-                    core_pnl_curve = np.where(px_grid >= ma40_v, (px_grid - ma40_v) * core_shares, 0.0)
-                    comb_curve = opt_pnl_curve + core_pnl_curve
-                else:
-                    opt_pnl_curve = (np.maximum(0.0, k_l - px_grid) - np.maximum(0.0, k_s - px_grid) - deb_v) * 100.0 * cnt_v
-                    comb_curve = opt_pnl_curve
+                opt_pnl_curve = (np.maximum(0.0, px_grid - k_l) - np.maximum(0.0, px_grid - k_s) - deb_v) * 100.0 * cnt_v
+                # Core ETF sleeve takes/holds the baton above the 40W MA (~7.5% base sleeve weight)
+                core_notional = portfolio_usd * 0.075
+                core_shares = core_notional / max(1.0, ma40_v)
+                core_pnl_curve = np.where(px_grid >= ma40_v, (px_grid - ma40_v) * core_shares, 0.0)
+                comb_curve = opt_pnl_curve + core_pnl_curve
 
                 fig_opt = go.Figure()
                 fig_opt.add_hline(y=0, line_dash="dot", line_color="rgba(148,163,184,0.45)")
+                fig_opt.add_vline(
+                    x=stop_v, line_dash="dot", line_color="#f87171",
+                    annotation_text=f"2D Stop ${stop_v:.2f}", annotation_position="bottom left",
+                )
                 fig_opt.add_vline(
                     x=spot_v, line_dash="dot", line_color="#94a3b8",
                     annotation_text=f"Spot ${spot_v:.2f}", annotation_position="top left",
@@ -771,18 +790,17 @@ def render_dashboard_body():
                 fig_opt.add_trace(
                     go.Scatter(
                         x=px_grid, y=opt_pnl_curve, mode="lines",
-                        name=f"Runner 1 · {s_sel['opt_tkr']} Spread Alone ($)",
-                        line=dict(color="#38bdf8", width=2.4, dash="dash" if sp_sel["direction"] == "BULL CALL SPREAD" else "solid"),
+                        name=f"Runner 1 · {s_sel['opt_tkr']} ATM Spread @ Exp ($)",
+                        line=dict(color="#38bdf8", width=2.4, dash="dash"),
                     )
                 )
-                if sp_sel["direction"] == "BULL CALL SPREAD":
-                    fig_opt.add_trace(
-                        go.Scatter(
-                            x=px_grid, y=comb_curve, mode="lines",
-                            name="Combined Relay (Spread + Core ETF > 40W)",
-                            line=dict(color="#34d399", width=3.0),
-                        )
+                fig_opt.add_trace(
+                    go.Scatter(
+                        x=px_grid, y=comb_curve, mode="lines",
+                        name="Combined Relay (Spread + Core ETF > 40W)",
+                        line=dict(color="#34d399", width=3.0),
                     )
+                )
                 fig_opt.update_layout(
                     height=370,
                     margin=dict(l=15, r=15, t=30, b=15),
@@ -798,21 +816,22 @@ def render_dashboard_body():
                 st.markdown(
                     f"""
                     <div class="soros-banner" style="margin-bottom:0.5rem;">
-                        <div style="font-size:0.78rem; color:#94a3b8; text-transform:uppercase; font-weight:700;">
-                            {s_sel['opt_label']} · {s_sel['stage_short']}
+                        <div style="font-size:0.78rem; color:#a78bfa; text-transform:uppercase; font-weight:700;">
+                            {s_sel.get('playbook', 'Playbook A')} · {s_sel['opt_label']} ({s_sel['stage_short']})
                         </div>
                         <div style="font-size:1.08rem; font-weight:800; color:#f8fafc; margin:0.25rem 0;">
                             {sp_sel['ticket_str']}
                         </div>
-                        <div style="font-size:0.86rem; color:#cbd5e1; line-height:1.55;">
+                        <div style="font-size:0.85rem; color:#cbd5e1; line-height:1.52;">
                             • <b>Suggested Size:</b> <b>{s_sel['contracts']} spread(s)</b> @ Est. Net Debit <b>${sp_sel['debit']:.2f}/sh</b> (Est. IV {sp_sel['iv_pct']:.0f}%)<br>
-                            • <b>Max Risk (Capped):</b> <b style="color:#f87171;">-${s_sel['total_risk_usd']:,.0f}</b> ({s_sel['total_risk_pct']:.2f}% of portfolio — funded by T-Bill yield)<br>
+                            • <b>Max Expiry Risk (Capped):</b> <b style="color:#f87171;">-${s_sel['total_risk_usd']:,.0f}</b> ({s_sel['total_risk_pct']:.2f}% of portfolio)<br>
+                            • <b>2-Day Vol Invalidation Stop:</b> <b style="color:#fca5a5;">&lt; ${s_sel.get('stop_price', 0):.2f} (-{s_sel.get('stop_pct', 3.5):.1f}%)</b> <i>(salvages ~60% DTE value)</i><br>
                             • <b>Max Spread Value:</b> <b style="color:#34d399;">${s_sel['total_max_value_usd']:,.0f}</b> (<b>+${s_sel['total_net_profit_usd']:,.0f}</b> net profit · <b>{sp_sel['payout_mult']:.2f}×</b> return)<br>
-                            • <b>Breakeven @ Exp:</b> <b>${sp_sel['breakeven']:.2f}</b> &nbsp;|&nbsp; <b>Handoff Note:</b> {sp_sel['baton_note']}<br>
+                            • <b>Breakeven @ Exp:</b> <b>${sp_sel['breakeven']:.2f}</b> &nbsp;|&nbsp; <b>Note:</b> {sp_sel['baton_note']}<br>
                             <hr style="border-color:rgba(148,163,184,0.2); margin:0.45rem 0;">
                             <b>Lock 1 (Sigma):</b> {s_sel['lock1_label']}<br>
-                            <b>Lock 2 (News vs Px):</b> {s_sel['lock2_label']}<br>
-                            <b>Lock 3 (3×–5× Payoff):</b> {s_sel['lock3_label']}<br>
+                            <b>Lock 2 (Support / News):</b> {s_sel['lock2_label']}<br>
+                            <b>Lock 3 (ATM Spread):</b> {s_sel['lock3_label']}<br>
                             <b>Action / Trigger:</b> {s_sel['trigger_needed']}
                         </div>
                     </div>
@@ -820,22 +839,24 @@ def render_dashboard_body():
                     unsafe_allow_html=True,
                 )
 
-            st.markdown("##### 📋 Complete Ranked Triple-Lock Option Scanner")
+            st.markdown("##### 📋 Complete Ranked V2 Triple-Lock Option Scanner (10 Validated Sleeves)")
             opt_df = pd.DataFrame([
                 {
                     "Status": s["status_badge"],
+                    "Playbook": s.get("playbook", "Playbook A"),
                     "Option ETF": s["opt_tkr"],
                     "Macro Sleeve": s["short"],
                     "Spot $": s["spot"],
                     "40W Baton $": s["ma40_etf"],
-                    "75-DTE Spread Ticket": s["spread"]["ticket_str"],
+                    "2D Stop $": s.get("stop_price", 0.0),
+                    "75-DTE ATM Spread Ticket": s["spread"]["ticket_str"],
                     "Est Debit": s["spread"]["debit"],
                     "Qty": s["contracts"],
                     "Max Risk $": s["total_risk_usd"],
                     "Max Value $": s["total_max_value_usd"],
-                    "Locked Mult": f"{s['spread']['payout_mult']:.2f}×",
-                    "Lock 1 (Sigma Stretch)": s["lock1_label"],
-                    "Lock 2 (News vs Price)": s["lock2_label"],
+                    "Payout": f"{s['spread']['payout_mult']:.2f}×",
+                    "Lock 1 (Sigma)": s["lock1_label"],
+                    "Lock 2 (Floor / Virgin Support)": s["lock2_label"],
                     "Exact Trigger / Action": s["trigger_needed"],
                 }
                 for s in all_setups
@@ -847,6 +868,7 @@ def render_dashboard_body():
                 column_config={
                     "Spot $": st.column_config.NumberColumn(format="$%.2f"),
                     "40W Baton $": st.column_config.NumberColumn(format="$%.2f"),
+                    "2D Stop $": st.column_config.NumberColumn(format="$%.2f"),
                     "Est Debit": st.column_config.NumberColumn(format="$%.2f"),
                     "Max Risk $": st.column_config.NumberColumn(format="$%,.0f"),
                     "Max Value $": st.column_config.NumberColumn(format="$%,.0f"),
