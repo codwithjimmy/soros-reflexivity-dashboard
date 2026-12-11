@@ -22,6 +22,7 @@ Additional Ablation Candidates (saved in `data_v4/` so Universe Ablation Audits 
 from __future__ import annotations
 
 import datetime as dt
+import gzip
 import json
 import os
 from typing import Dict, Tuple
@@ -34,6 +35,7 @@ from live_data_loader import LONG_DIR, load_seed_and_sync_live, stitch_series
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_V4_DIR = os.path.join(BASE_DIR, "data_v4")
+V4_BUNDLE_GZ = os.path.join(BASE_DIR, "v4_seed_bundle.json.gz")
 
 
 def _with_div_carry(px_s: pd.Series, div_rate: float) -> pd.Series:
@@ -295,7 +297,15 @@ def load_v4_seeds_and_sync(
     """
     manifest_path = os.path.join(DATA_V4_DIR, "manifest_v4.json")
     if not os.path.exists(manifest_path):
-        seed_all_v4_series()
+        if os.path.exists(V4_BUNDLE_GZ):
+            os.makedirs(DATA_V4_DIR, exist_ok=True)
+            with gzip.open(V4_BUNDLE_GZ, "rt", encoding="utf-8") as gz_f:
+                bmap = json.load(gz_f)
+            for fname, content in bmap.items():
+                with open(os.path.join(DATA_V4_DIR, fname), "w", encoding="utf-8") as out_f:
+                    out_f.write(content)
+        if not os.path.exists(manifest_path):
+            seed_all_v4_series()
 
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest_v4 = json.load(f)

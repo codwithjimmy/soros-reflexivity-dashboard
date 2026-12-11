@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import datetime as dt
+import gzip
 import io
 import json
 import os
@@ -20,6 +21,7 @@ import pandas as pd
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 FRED_DIR = os.path.join(BASE_DIR, "data_v3_fred")
+FRED_BUNDLE_GZ = os.path.join(BASE_DIR, "fred_v3_seed_bundle.json.gz")
 
 # Canonical keyless FRED series powering Layer 0 Liquidity Cycle, Bond Curve Tab, and Fiscal R-G Engine
 FRED_SERIES_SPECS: Dict[str, dict] = {
@@ -128,10 +130,20 @@ def seed_all_fred_to_disk() -> dict:
 
 def load_and_sync_fred_v3(enable_live_fetch: bool = True) -> Tuple[Dict[str, pd.Series], dict]:
     """
-    Loads local `data_v3_fred/` seed CSVs in <0.15s and delta-fetches recent FRED observations
-    in parallel (from `last_date - 45 days`) so Streamlit stays 100% live and resilient offline.
+    Loads local `data_v3_fred/` seed CSVs in <0.15s (auto-unpacking `fred_v3_seed_bundle.json.gz` on cloud cold boot)
+    and delta-fetches recent FRED observations in parallel so Streamlit stays 100% live and resilient offline.
     """
     os.makedirs(FRED_DIR, exist_ok=True)
+    if (not os.path.exists(os.path.join(FRED_DIR, "DGS10.csv"))) and os.path.exists(FRED_BUNDLE_GZ):
+        try:
+            with gzip.open(FRED_BUNDLE_GZ, "rt", encoding="utf-8") as gz_f:
+                bundle_map = json.load(gz_f)
+            for fname, content in bundle_map.items():
+                with open(os.path.join(FRED_DIR, fname), "w", encoding="utf-8") as out_f:
+                    out_f.write(content)
+        except Exception:
+            pass
+
     series_map: Dict[str, pd.Series] = {}
 
     for sid in FRED_SERIES_SPECS:
@@ -179,7 +191,7 @@ def load_and_sync_fred_v3(enable_live_fetch: bool = True) -> Tuple[Dict[str, pd.
         return sid, fetch_single_fred_series(sid, start_date=start_dt, timeout=10)
 
     updated = 0
-    with ThreadPoolExecutor(max_workers=10) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         futs = [pool.submit(_delta_one, sid) for sid in FRED_SERIES_SPECS]
         for fut in as_completed(futs):
             try:
