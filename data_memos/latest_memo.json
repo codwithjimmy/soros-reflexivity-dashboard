@@ -1,166 +1,170 @@
 {
-  "generated_at_utc": "2026-12-10 09:32 UTC",
-  "market_date": "2026-12-10",
+  "generated_at_utc": "2026-12-11 10:54 UTC",
+  "market_date": "2026-12-11",
   "model_used": "gemini-2.5-flash",
-  "headline": "Defensive Fortress Maintained at 94.9% Cash as Private Credit Frays",
+  "headline": "Defensive Fortress Reaches 95.6% Cash as Friday Weekly Gates Lock",
   "stance_verdict": "AGREE \u2014 DEFENSIVE FORTRESS",
-  "memo_raw": "### 1. Tape Audit & Fallibility Check (Thursday Close)\nToday is Thursday, December 10, 2026\u2014an intra-week tape where our weekly Layer 1 40W/10W gates await tomorrow\u2019s official Friday 4:00 PM ET gate lock. Our portfolio cash and 3M U.S. T-Bill reserve stands firm at 94.87%, with our active risk sleeve restricted to 5.13%, anchored exclusively by energy (`XLE` at $62.82, holding above its 40W at $60.42). \n\nFallibility check: My Wednesday memo defended a 94.85% cash posture against synchronized deleveraging. Today\u2019s tape validates this defensive stance. The US 10-year yield ticks down to 4.94% while the DXY remains anchored at a liquidity-straining z-score of -2.42\u03c3. Meanwhile, SPY sits below its 40W at 7,258 pts (`-1.23%`), and Bitcoin languishes in Stage 8 Bust at $47,648 against a 40W of $70,560 (`-32.47%`). Price action continues to expose the fragility of consensus long positioning, proving that our algorithmic discipline of sitting in 3M T-Bills (SGOV / BIL @ 4.24%) is the only rational posture while credit plumbing frays.\n\n### 2. Reflexive Macro Loops & Off-Chart Plumbing\nReflexivity teaches us that market prices do not merely reflect fundamentals; they actively shape them through cognitive and manipulative feedback loops. Today's shadow plumbing monitors reveal alarming fractures in this recursive feedback. Private credit and shadow AI debt proxy `BIZD` is showing acute stress, with its 50D MA relative to `IEF` down 3.98% (and 20D down 6.4%), signaling that illiquid private credit markdowns are beginning to bleed into broader financial collateral. \n\nSimultaneously, we observe a stark bearish divergence in energy: physical WTI crude has slid to $81.79 (-5.5% over 20 days) while `XLE` has held up modestly (+1.0% over 20 days), illustrating a decoupling between commodity reality and equity valuations that demands extreme caution. In the digital asset space, `MSTR` is down 42.1% over 20 days, its corporate-treasury premium heavily compressed as Bitcoin's on-chain MVRV sits depressed at 0.93x (`-2.21\u03c3` 4Y rolling z-score). When credit spreads widen and liquidity z-scores reach -2.42\u03c3, financial assets cease to be self-stabilizing and instead enter vicious reflexive deleveraging loops.\n\n### 3. My Verdict on Today's 94.9% Cash / 5.1% Risk Allocation\nI unreservedly endorse the quantitative engine's recommendation of\n a 94.87% cash allocation in 3M T-Bills, leaving only 5.13% in active risk (`XLE`). In Sorosian terms, when the prevailing macro bias is characterized by systemic credit constriction and failing market narratives, capital preservation is the ultimate generator of asymmetric optionality. Holding 94.87% in cash is not an expression of cowardice; it is the ultimate expression of asymmetric survival-first sizing. It guarantees our institutional survival while the over-leveraged fringe of the market washes out, leaving us with dry powder to deploy when true Stage 1 accumulation phases emerge.\n\n### 4. Asymmetric Watchlist & Next Stage 1 / 4 Triggers\nWe are maintaining strict surveillance across our 14 standard global macro assets for signs of institutional capitulation and subsequent Stage 1 bases. Gold (`GLD` at $3,783, 40W at $4,312) remains our premier \"Surviving Test\" candidate, holding firm despite skeptical media sentiment (`L3 NewsSent -0.31`). Bitcoin (`IBIT` at $47,648) represents our ultimate washout target; despite headline risks regarding quantum computing and negative news flow, its on-chain realized price of $51,361 and MVRV of 0.93x indicate we are plumbing historical value zones. We will not preempt these bottoms; we await official Friday weekly closes above declining 40W resistance gates before expanding risk beyond our single energy sleeve.\n\n### 5. Triple-Lock Option Setup Alerts (V2 Anti-Hindsight T-Bill Yield Sleeve)\nOur V2 Anti-Hindsight options engine enforces strict capital discipline, funding asymmetric 75-DTE ATM-Anchored Bull Call Debit Spreads exclusively from our T-Bill interest convexity budget ($4,022/yr on a $100k ref, capping risk at $500 per trade). \n- **GLD (Gold) [\ud83d\udfe2 3/3 TRIPLE-LOCK ACTIVE \u00b7 Playbook A]**: Spot $352.71 vs 40W $398.30. Structure: Buy $355 Call / Sell $380 Call (75 DTE) at estimated debit of $11.15 for a 2.24x max gain. Stop-loss: Exit on 2 consecutive daily closes below $334.79 (-5.1% 10D-vol stop). Triggered by DXY liquidity stretch (-2.42\u03c3) and bullish price survival despite skeptical news.\n- **IBIT (Bitcoin) [\ud83d\udfe1 2/3 STALKING TRIGGER \u00b7 Playbook A]**: Spot $28.37 vs 40W $40.46. Structure: Buy $28 Call / Sell $33.5 Call (75 DTE) at estimated debit of $2.16 for a 2.54x max gain. Stop-loss: Exit on 2 consecutive daily closes below $25.64 (-9.6% 10D-vol stop). We remain in stalking mode, waiting for `IBIT` to print a definitive green daily close on negative headlines while holding above its volatility floor.\nAll non-qualifying asset classes\u2014specifically bonds, FX, and top-picking bear puts\u2014are strictly excluded per our 1928-2026 out-of-sample audit in favor of Layer 1's 40W cash gate. We execute only when the triple-lock criteria are fully satisfied.",
-  "memo_markdown": "### 1. Tape Audit & Fallibility Check (Thursday Close)\nToday is Thursday, December 10, 2026\u2014an intra-week tape where our weekly Layer 1 40W/10W gates await tomorrow\u2019s official Friday 4:00 PM ET gate lock. Our portfolio cash and 3M U.S. T-Bill reserve stands firm at 94.87%, with our active risk sleeve restricted to 5.13%, anchored exclusively by energy (`XLE` at \\$62.82, holding above its 40W at \\$60.42). \n\nFallibility check: My Wednesday memo defended a 94.85% cash posture against synchronized deleveraging. Today\u2019s tape validates this defensive stance. The US 10-year yield ticks down to 4.94% while the DXY remains anchored at a liquidity-straining z-score of -2.42\u03c3. Meanwhile, SPY sits below its 40W at 7,258 pts (`-1.23%`), and Bitcoin languishes in Stage 8 Bust at \\$47,648 against a 40W of \\$70,560 (`-32.47%`). Price action continues to expose the fragility of consensus long positioning, proving that our algorithmic discipline of sitting in 3M T-Bills (SGOV / BIL @ 4.24%) is the only rational posture while credit plumbing frays.\n\n### 2. Reflexive Macro Loops & Off-Chart Plumbing\nReflexivity teaches us that market prices do not merely reflect fundamentals; they actively shape them through cognitive and manipulative feedback loops. Today's shadow plumbing monitors reveal alarming fractures in this recursive feedback. Private credit and shadow AI debt proxy `BIZD` is showing acute stress, with its 50D MA relative to `IEF` down 3.98% (and 20D down 6.4%), signaling that illiquid private credit markdowns are beginning to bleed into broader financial collateral. \n\nSimultaneously, we observe a stark bearish divergence in energy: physical WTI crude has slid to \\$81.79 (-5.5% over 20 days) while `XLE` has held up modestly (+1.0% over 20 days), illustrating a decoupling between commodity reality and equity valuations that demands extreme caution. In the digital asset space, `MSTR` is down 42.1% over 20 days, its corporate-treasury premium heavily compressed as Bitcoin's on-chain MVRV sits depressed at 0.93x (`-2.21\u03c3` 4Y rolling z-score). When credit spreads widen and liquidity z-scores reach -2.42\u03c3, financial assets cease to be self-stabilizing and instead enter vicious reflexive deleveraging loops.\n\n### 3. My Verdict on Today's 94.9% Cash / 5.1% Risk Allocation\nI unreservedly endorse the quantitative engine's recommendation of\n a 94.87% cash allocation in 3M T-Bills, leaving only 5.13% in active risk (`XLE`). In Sorosian terms, when the prevailing macro bias is characterized by systemic credit constriction and failing market narratives, capital preservation is the ultimate generator of asymmetric optionality. Holding 94.87% in cash is not an expression of cowardice; it is the ultimate expression of asymmetric survival-first sizing. It guarantees our institutional survival while the over-leveraged fringe of the market washes out, leaving us with dry powder to deploy when true Stage 1 accumulation phases emerge.\n\n### 4. Asymmetric Watchlist & Next Stage 1 / 4 Triggers\nWe are maintaining strict surveillance across our 14 standard global macro assets for signs of institutional capitulation and subsequent Stage 1 bases. Gold (`GLD` at \\$3,783, 40W at \\$4,312) remains our premier \"Surviving Test\" candidate, holding firm despite skeptical media sentiment (`L3 NewsSent -0.31`). Bitcoin (`IBIT` at \\$47,648) represents our ultimate washout target; despite headline risks regarding quantum computing and negative news flow, its on-chain realized price of \\$51,361 and MVRV of 0.93x indicate we are plumbing historical value zones. We will not preempt these bottoms; we await official Friday weekly closes above declining 40W resistance gates before expanding risk beyond our single energy sleeve.\n\n### 5. Triple-Lock Option Setup Alerts (V2 Anti-Hindsight T-Bill Yield Sleeve)\nOur V2 Anti-Hindsight options engine enforces strict capital discipline, funding asymmetric 75-DTE ATM-Anchored Bull Call Debit Spreads exclusively from our T-Bill interest convexity budget (\\$4,022/yr on a \\$100k ref, capping risk at \\$500 per trade). \n- **GLD (Gold) [\ud83d\udfe2 3/3 TRIPLE-LOCK ACTIVE \u00b7 Playbook A]**: Spot \\$352.71 vs 40W \\$398.30. Structure: Buy \\$355 Call / Sell \\$380 Call (75 DTE) at estimated debit of \\$11.15 for a 2.24x max gain. Stop-loss: Exit on 2 consecutive daily closes below \\$334.79 (-5.1% 10D-vol stop). Triggered by DXY liquidity stretch (-2.42\u03c3) and bullish price survival despite skeptical news.\n- **IBIT (Bitcoin) [\ud83d\udfe1 2/3 STALKING TRIGGER \u00b7 Playbook A]**: Spot \\$28.37 vs 40W \\$40.46. Structure: Buy \\$28 Call / Sell \\$33.5 Call (75 DTE) at estimated debit of \\$2.16 for a 2.54x max gain. Stop-loss: Exit on 2 consecutive daily closes below \\$25.64 (-9.6% 10D-vol stop). We remain in stalking mode, waiting for `IBIT` to print a definitive green daily close on negative headlines while holding above its volatility floor.\nAll non-qualifying asset classes\u2014specifically bonds, FX, and top-picking bear puts\u2014are strictly excluded per our 1928-2026 out-of-sample audit in favor of Layer 1's 40W cash gate. We execute only when the triple-lock criteria are fully satisfied.",
+  "memo_raw": "### 1. Tape Audit & Fallibility Check (Friday Close)\nToday is Friday, December 11, 2026\u2014the official weekly Layer 1 40W/10W gate lock at 4:00 PM ET. Our portfolio cash and 3M U.S. T-Bill reserve has expanded to 95.60% (SGOV/BIL @ 4.24%), while our active risk sleeve is compressed to 4.40%, anchored by energy (`XLE` at $61.79, holding above its 40W at $60.39). \n\nFallibility check: My Thursday memo defended a 94.87% cash posture against synchronized deleveraging. Today\u2019s tape validates this defensive posture as mandatory. VIX spikes to 26.05 ($z = +1.54\\sigma$) alongside a DXY liquidity squeeze at 105.08 ($z = -2.53\\sigma$). Meanwhile, SPY drops to 7,047 pts, slipping beneath its 40W gate of 7,374 pts (`-4.06%`), and Bitcoin languishes in Stage 8 Bust at $46,869 against a 40W of $70,541 (`-33.56%`). Price action continues to expose the fragility of consensus long positioning, proving that human participants consistently underestimate the reflexive feedback loop between falling asset prices, margin de-grossing, and collateral contraction.\n\n### 2. Reflexive Macro Loops & Off-Chart Plumbing\nReflexivity teaches us that financial markets do\n not merely discount a given state of affairs; they participate in shaping it. The current macro plumbing is a textbook case of credit-collateral feedback ($x = \\phi(y)$). As the U.S. budget deficit surges 28% year-over-year and short-term debt refinancing burdens mount, private credit and shadow AI debt (`BIZD/IEF` down 7.3% over 20 days) are actively cracking. \n\nIn commodities, physical WTI crude has slid to $77.34 on geopolitical de-escalation hopes (Iran war fatigue, congressional votes), yet energy equities (`XLE`) are showing relative resilience at $61.79. This divergence reflects a dangerous asymmetric reality: corporate credit stress is bleeding into real-economy cash flows. In digital assets, the corporate-treasury wrapper (`MSTR` down 47.4% over 20 days) is collapsing as its premium compresses and Bitcoin's on-chain MVRV ratio sits deeply depressed at $0.91\\times$ ($z = -2.27\\sigma$). Safe-haven demand is not flowing into traditional duration; instead, liquidity is hoarding in cash and the U.S. dollar, rendering TLT ($81.55) and FXY impotent as broad systemic hedges.\n\n### 3. My Verdict on Today's 95.6% Cash / 4.4% Risk Allocation\nI fully endorse the system's quantitative discipline in elevating our T-Bill cash reserve to 95.60%. To survive is to outlive the consensus error. In Sorosian terms, when the prevailing bias is flawed and market participants are trapped in a reflexive deleveraging spiral, holding cash is not an expression of bearish cowardice; it is the ultimate exercise of capital preservation. \n\nWith only 2 of 14 sleeves holding above their 40W gates, human discretionary intervention must defer entirely to the mathematical rigor of the Layer 1 gate rules. We do not try to catch falling knives in tech, semis, or crypto when systemic credit spreads are widening. We let the system starve high-beta leverage of fresh liquidity while our cash yields a clean 4.24% risk-free.\n\n### 4. Asymmetric Watchlist & Next Stage 1 / 4 Triggers\nOur forward-looking watchlist focuses exclusively on potential Stage 1 accumulation bases and Stage 4 recoveries that satisfy our strict anti-hindsight filters:\n- **Gold (`GLD`)**: Spot $3,751 (equivalent to ETF $338.14), sitting below its 40W of $4,311 ($397.63). Stalking Floor is active as DXY liquidity stretches to $-2.53\\sigma$.\n- **Bitcoin (`IBIT`)**: Spot $46,869 ($26.75 ETF equivalent), anchored by an on-chain Realized Price of $51,299 and an MVRV of $0.91\\times$. We await a green Surviving-Test daily close on negative headlines before executing.\n- **Copper (`CPER` / `FCX`)** and **Semis (`SMH`)**: Currently dormant (1/3), requiring a greater statistical price stretch ($\\ge -1.50\\sigma$ vs 40W) and confirmed green daily closes on bad fundamental news before any risk is deployed.\n\n### 5. Triple-Lock Option Setup Alerts (V2 Anti-Hindsight T-Bill Yield Sleeve)\nUtilizing our T-bill interest convexity budget ($4,053/yr on a $100k reference), we maintain strict adherence to 100% defined-risk 75-DTE ATM-Anchored Bull Call Debit Spreads exclusively across growth, real-commodity, and crypto sleeves (excluding bonds, FX, and top-picking puts per our 1928\u20132026 OOS audit):\n- **`GLD` (Gold) [\ud83d\udfe1 2/3 Stalking Trigger - Playbook A]:** Spot $338.14 vs 40W $397.63. Structure: Buy $335 Call / Sell $355 Call (75 DTE) at estimated debit of $10.13 (~1.97x max gain). Stop-loss: Exit on 2 consecutive daily closes $< $320.74 (-5.1%, 10D-vol stop). \n- **`IBIT` (Bitcoin) [\ud83d\udfe1 2/3 Stalking Trigger - Playbook A]:** Spot $26.75 vs 40W $40.40. Structure: Buy $26 Call / Sell $32 Call (75 DTE) at estimated debit of $2.33 (~2.58x max gain). Stop-loss: Exit on 2 consecutive daily closes $< $24.09 (-9.9%, 10D-vol stop).\n- **Dormant Setups (`FCX`, `SMH`, `FXI`, `XLE`)**: Maintained at 1/3 status. We refuse to initiate positions until all three locks (volatility stretch, structural floor support, and green confirmation on bad news) align perfectly. \n\nExecution directive for the weekend gate lock: Maintain 95.60% in SGOV/BIL, hold the sole XLE energy risk sleeve, and allow the 2/3 stalking option structures to prove their floors before committing capital next week.",
+  "memo_markdown": "### 1. Tape Audit & Fallibility Check (Friday Close)\nToday is Friday, December 11, 2026\u2014the official weekly Layer 1 40W/10W gate lock at 4:00 PM ET. Our portfolio cash and 3M U.S. T-Bill reserve has expanded to 95.60% (SGOV/BIL @ 4.24%), while our active risk sleeve is compressed to 4.40%, anchored by energy (`XLE` at \\$61.79, holding above its 40W at \\$60.39). \n\nFallibility check: My Thursday memo defended a 94.87% cash posture against synchronized deleveraging. Today\u2019s tape validates this defensive posture as mandatory. VIX spikes to 26.05 ($z = +1.54\\sigma$) alongside a DXY liquidity squeeze at 105.08 ($z = -2.53\\sigma$). Meanwhile, SPY drops to 7,047 pts, slipping beneath its 40W gate of 7,374 pts (`-4.06%`), and Bitcoin languishes in Stage 8 Bust at \\$46,869 against a 40W of \\$70,541 (`-33.56%`). Price action continues to expose the fragility of consensus long positioning, proving that human participants consistently underestimate the reflexive feedback loop between falling asset prices, margin de-grossing, and collateral contraction.\n\n### 2. Reflexive Macro Loops & Off-Chart Plumbing\nReflexivity teaches us that financial markets do\n not merely discount a given state of affairs; they participate in shaping it. The current macro plumbing is a textbook case of credit-collateral feedback ($x = \\phi(y)$). As the U.S. budget deficit surges 28% year-over-year and short-term debt refinancing burdens mount, private credit and shadow AI debt (`BIZD/IEF` down 7.3% over 20 days) are actively cracking. \n\nIn commodities, physical WTI crude has slid to \\$77.34 on geopolitical de-escalation hopes (Iran war fatigue, congressional votes), yet energy equities (`XLE`) are showing relative resilience at \\$61.79. This divergence reflects a dangerous asymmetric reality: corporate credit stress is bleeding into real-economy cash flows. In digital assets, the corporate-treasury wrapper (`MSTR` down 47.4% over 20 days) is collapsing as its premium compresses and Bitcoin's on-chain MVRV ratio sits deeply depressed at \\$0.91\\times$ ($z = -2.27\\sigma$). Safe-haven demand is not flowing into traditional duration; instead, liquidity is hoarding in cash and the U.S. dollar, rendering TLT (\\$81.55) and FXY impotent as broad systemic hedges.\n\n### 3. My Verdict on Today's 95.6% Cash / 4.4% Risk Allocation\nI fully endorse the system's quantitative discipline in elevating our T-Bill cash reserve to 95.60%. To survive is to outlive the consensus error. In Sorosian terms, when the prevailing bias is flawed and market participants are trapped in a reflexive deleveraging spiral, holding cash is not an expression of bearish cowardice; it is the ultimate exercise of capital preservation. \n\nWith only 2 of 14 sleeves holding above their 40W gates, human discretionary intervention must defer entirely to the mathematical rigor of the Layer 1 gate rules. We do not try to catch falling knives in tech, semis, or crypto when systemic credit spreads are widening. We let the system starve high-beta leverage of fresh liquidity while our cash yields a clean 4.24% risk-free.\n\n### 4. Asymmetric Watchlist & Next Stage 1 / 4 Triggers\nOur forward-looking watchlist focuses exclusively on potential Stage 1 accumulation bases and Stage 4 recoveries that satisfy our strict anti-hindsight filters:\n- **Gold (`GLD`)**: Spot \\$3,751 (equivalent to ETF \\$338.14), sitting below its 40W of \\$4,311 (\\$397.63). Stalking Floor is active as DXY liquidity stretches to $-2.53\\sigma$.\n- **Bitcoin (`IBIT`)**: Spot \\$46,869 (\\$26.75 ETF equivalent), anchored by an on-chain Realized Price of \\$51,299 and an MVRV of \\$0.91\\times$. We await a green Surviving-Test daily close on negative headlines before executing.\n- **Copper (`CPER` / `FCX`)** and **Semis (`SMH`)**: Currently dormant (1/3), requiring a greater statistical price stretch ($\\ge -1.50\\sigma$ vs 40W) and confirmed green daily closes on bad fundamental news before any risk is deployed.\n\n### 5. Triple-Lock Option Setup Alerts (V2 Anti-Hindsight T-Bill Yield Sleeve)\nUtilizing our T-bill interest convexity budget (\\$4,053/yr on a \\$100k reference), we maintain strict adherence to 100% defined-risk 75-DTE ATM-Anchored Bull Call Debit Spreads exclusively across growth, real-commodity, and crypto sleeves (excluding bonds, FX, and top-picking puts per our 1928\u20132026 OOS audit):\n- **`GLD` (Gold) [\ud83d\udfe1 2/3 Stalking Trigger - Playbook A]:** Spot \\$338.14 vs 40W \\$397.63. Structure: Buy \\$335 Call / Sell \\$355 Call (75 DTE) at estimated debit of \\$10.13 (~1.97x max gain). Stop-loss: Exit on 2 consecutive daily closes $< \\$320.74 (-5.1%, 10D-vol stop). \n- **`IBIT` (Bitcoin) [\ud83d\udfe1 2/3 Stalking Trigger - Playbook A]:** Spot \\$26.75 vs 40W \\$40.40. Structure: Buy \\$26 Call / Sell \\$32 Call (75 DTE) at estimated debit of \\$2.33 (~2.58x max gain). Stop-loss: Exit on 2 consecutive daily closes $< \\$24.09 (-9.9%, 10D-vol stop).\n- **Dormant Setups (`FCX`, `SMH`, `FXI`, `XLE`)**: Maintained at 1/3 status. We refuse to initiate positions until all three locks (volatility stretch, structural floor support, and green confirmation on bad news) align perfectly. \n\nExecution directive for the weekend gate lock: Maintain 95.60% in SGOV/BIL, hold the sole XLE energy risk sleeve, and allow the 2/3 stalking option structures to prove their floors before committing capital next week.",
   "day_over_day_diffs": [
-    "US 10Y Yield moved 5.00% -> 4.94%."
+    "Portfolio T-Bill Cash Reserve shifted from 94.87% -> 95.60% (vs prior memo on 2026-12-10).",
+    "VIX moved 21.61 -> 26.05.",
+    "STAGE SHIFT \u2014 Energy: 3 \u00b7 Sec. Test -> 6 \u00b7 Twilight ($61.79).",
+    "STAGE SHIFT \u2014 10Y UST: 6 \u00b7 Twilight -> 1 \u00b7 Unrecog. ($91.52).",
+    "STAGE SHIFT \u2014 S&P 500: 6 \u00b7 Twilight -> 3 \u00b7 Sec. Test (7,047 pts)."
   ],
   "grounding_sources": [],
   "rss_count": 18,
   "stockdata_active": true,
-  "cash_target_pct": 94.87,
-  "active_risk_pct": 5.13,
+  "cash_target_pct": 95.6,
+  "active_risk_pct": 4.4,
   "macro_snapshot": {
-    "ust10y": 4.94,
-    "dxy": 104.82,
-    "vix": 21.61,
-    "move": 88.7,
-    "btc_mvrv": 0.93,
-    "breadth_bull_cnt": 1
+    "ust10y": 4.93,
+    "dxy": 105.08,
+    "vix": 26.05,
+    "move": 86.1,
+    "btc_mvrv": 0.91,
+    "breadth_bull_cnt": 2
   },
   "asset_snapshot": [
     {
       "key": "ENERGY",
       "short": "Energy",
       "etf": "XLE",
-      "fmt_price": "$62.82",
-      "stage_short": "3 \u00b7 Sec. Test",
+      "fmt_price": "$61.79",
+      "stage_short": "6 \u00b7 Twilight",
       "l1_gate": 1,
-      "l2_mult": 0.64,
-      "target_wt_pct": 5.13
-    },
-    {
-      "key": "RUT",
-      "short": "Small Cap",
-      "etf": "IWM",
-      "fmt_price": "$272.44",
-      "stage_short": "3 \u00b7 Sec. Test",
-      "l1_gate": 0,
-      "l2_mult": 0.51,
-      "target_wt_pct": 0.0
-    },
-    {
-      "key": "NIKKEI",
-      "short": "Nikkei",
-      "etf": "EWJ / ^N225",
-      "fmt_price": "\u00a559,814",
-      "stage_short": "3 \u00b7 Sec. Test",
-      "l1_gate": 0,
-      "l2_mult": 0.51,
-      "target_wt_pct": 0.0
-    },
-    {
-      "key": "NASDAQ",
-      "short": "Nasdaq",
-      "etf": "QQQ",
-      "fmt_price": "$653.69",
-      "stage_short": "3 \u00b7 Sec. Test",
-      "l1_gate": 0,
-      "l2_mult": 0.53,
-      "target_wt_pct": 0.0
-    },
-    {
-      "key": "COPPER",
-      "short": "Copper",
-      "etf": "CPER / HG=F",
-      "fmt_price": "$5.584",
-      "stage_short": "3 \u00b7 Sec. Test",
-      "l1_gate": 0,
-      "l2_mult": 0.71,
-      "target_wt_pct": 0.0
-    },
-    {
-      "key": "GOLD",
-      "short": "Gold",
-      "etf": "GLD / IAU",
-      "fmt_price": "$3,783",
-      "stage_short": "3 \u00b7 Sec. Test",
-      "l1_gate": 0,
-      "l2_mult": 0.79,
-      "target_wt_pct": 0.0
-    },
-    {
-      "key": "SEMIS",
-      "short": "Semis",
-      "etf": "SMH",
-      "fmt_price": "$435.76",
-      "stage_short": "3 \u00b7 Sec. Test",
-      "l1_gate": 0,
-      "l2_mult": 0.82,
-      "target_wt_pct": 0.0
+      "l2_mult": 0.55,
+      "target_wt_pct": 4.4
     },
     {
       "key": "UST10Y",
       "short": "10Y UST",
       "etf": "IEF",
-      "fmt_price": "$91.26",
-      "stage_short": "6 \u00b7 Twilight",
+      "fmt_price": "$91.52",
+      "stage_short": "1 \u00b7 Unrecog.",
       "l1_gate": 0,
-      "l2_mult": 0.8,
-      "target_wt_pct": 0.0
-    },
-    {
-      "key": "HY_CREDIT",
-      "short": "HY Credit",
-      "etf": "HYG",
-      "fmt_price": "$76.34",
-      "stage_short": "6 \u00b7 Twilight",
-      "l1_gate": 0,
-      "l2_mult": 0.85,
+      "l2_mult": 0.93,
       "target_wt_pct": 0.0
     },
     {
       "key": "SP500",
       "short": "S&P 500",
       "etf": "SPY / VOO",
-      "fmt_price": "7,258 pts",
+      "fmt_price": "7,047 pts",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.48,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "RUT",
+      "short": "Small Cap",
+      "etf": "IWM",
+      "fmt_price": "$264.13",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.48,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "NASDAQ",
+      "short": "Nasdaq",
+      "etf": "QQQ",
+      "fmt_price": "$632.60",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.49,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "NIKKEI",
+      "short": "Nikkei",
+      "etf": "EWJ / ^N225",
+      "fmt_price": "\u00a557,565",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.48,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "COPPER",
+      "short": "Copper",
+      "etf": "CPER / HG=F",
+      "fmt_price": "$5.523",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.66,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "GOLD",
+      "short": "Gold",
+      "etf": "GLD / IAU",
+      "fmt_price": "$3,751",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.78,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "SEMIS",
+      "short": "Semis",
+      "etf": "SMH",
+      "fmt_price": "$413.49",
+      "stage_short": "3 \u00b7 Sec. Test",
+      "l1_gate": 0,
+      "l2_mult": 0.75,
+      "target_wt_pct": 0.0
+    },
+    {
+      "key": "HY_CREDIT",
+      "short": "HY Credit",
+      "etf": "HYG",
+      "fmt_price": "$75.95",
       "stage_short": "6 \u00b7 Twilight",
       "l1_gate": 0,
-      "l2_mult": 0.5,
+      "l2_mult": 0.8,
       "target_wt_pct": 0.0
     },
     {
       "key": "TLT",
       "short": "TLT",
       "etf": "TLT",
-      "fmt_price": "$81.07",
+      "fmt_price": "$81.55",
       "stage_short": "7 \u00b7 Cross.",
       "l1_gate": 0,
-      "l2_mult": 0.84,
+      "l2_mult": 0.89,
       "target_wt_pct": 0.0
     },
     {
       "key": "JPY_USD",
       "short": "JPY",
       "etf": "FXY (Long Yen)",
-      "fmt_price": "$56.88",
+      "fmt_price": "$56.63",
       "stage_short": "7 \u00b7 Cross.",
       "l1_gate": 0,
-      "l2_mult": 1.28,
+      "l2_mult": 1.31,
       "target_wt_pct": 0.0
     },
     {
       "key": "CHINA_HSI",
       "short": "China/HK",
       "etf": "FXI / ^HSI",
-      "fmt_price": "22,424 pts",
+      "fmt_price": "22,227 pts",
       "stage_short": "7 \u00b7 Cross.",
       "l1_gate": 0,
-      "l2_mult": 0.78,
+      "l2_mult": 0.71,
       "target_wt_pct": 0.0
     },
     {
       "key": "BTC",
       "short": "BTC",
       "etf": "IBIT / BTC-USD",
-      "fmt_price": "$47,648",
+      "fmt_price": "$46,869",
       "stage_short": "8 \u00b7 Bust",
       "l1_gate": 0,
-      "l2_mult": 0.85,
+      "l2_mult": 0.79,
       "target_wt_pct": 0.0
     }
   ]
